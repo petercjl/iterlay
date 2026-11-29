@@ -72,7 +72,6 @@ import {
   buildPromptAssistantGreeting,
   resolveAssistantGenerationCount,
   sceneAssistantFieldsToPrompt,
-  settleCancelledAssistantMessages
 } from "@/lib/prompt-assistant";
 import { getProviderMaxImageCount } from "@/lib/provider-image-count";
 import { findSceneForMode, type NewSceneInput, type SceneDefinition } from "@/lib/scene-library";
@@ -87,7 +86,8 @@ import {
   uiDesignBriefToFields
 } from "@/lib/ui-design-workflow";
 import { cn } from "@/lib/utils";
-import { settleAssistantToolCalls } from "@shared/assistant-display";
+import { cancelAssistantRun } from "@/features/assistant/assistant-stream-handlers";
+import { AssistantRunStatus } from "@/components/assistant/AssistantMessageDetails";
 import { AssistantInteraction } from "../assistant/AssistantInteraction";
 import { PromptFusionDock } from "./PromptFusionDock";
 
@@ -1049,9 +1049,8 @@ export function PromptDock({
     assistantBackgroundRequestRef.current = false;
     setAssistantStreaming(false);
     setAssistantActivity(null);
-    setAssistantMessages((current) => settleCancelledAssistantMessages(current).map((message) => ({
-      ...message, toolCalls: settleAssistantToolCalls(message.toolCalls, "cancelled")
-    })));
+    setAssistantInteraction(null);
+    setAssistantMessages(cancelAssistantRun);
   }
 
   const closeAssistant = useCallback((): void => {
@@ -1942,6 +1941,16 @@ export function PromptDock({
         key={`${boardId ?? "board"}:${assistantSurface === "comic-drama" ? "comic-drama" : "canvas"}`}
         open={assistantAvailable && assistantOpen}
         busy={assistantAvailable && (assistantStreaming || Boolean(assistantActivity))}
+        assistantRunStatus={assistantAvailable ? (() => {
+          const latest = assistantMessages.at(-1);
+          const running = assistantStreaming || Boolean(assistantActivity);
+          const review = !running ? latest?.skillPlanReview : undefined;
+          const wait = assistantInteraction?.state.interaction;
+          const waiting = wait ? uiText(wait.type === "permission" ? "等待你的授权" : wait.type === "form" ? "等待你的回答" : "等待你的确认")
+            : review ? uiText(review.status === "READY" ? "第 {{ui:0}} 版已交付 · 等待你确认" : "第 {{ui:0}} 版已交付 · 等待补充信息", [review.revision]) : undefined;
+          return <AssistantRunStatus key={latest?.id} running={running} activity={assistantActivity ?? undefined}
+            calls={latest?.toolCalls} waiting={waiting} outcome={latest?.runOutcome} />;
+        })() : undefined}
         inputDisabled={assistantAvailable && Boolean(assistantInteraction)}
         confirmationId={assistantInteraction?.state.id}
         confirmation={assistantAvailable && assistantInteraction ? <AssistantInteraction

@@ -10,6 +10,7 @@ export interface AssistantHistoryMessage {
   videoSettings?: AssistantConversationRecord["videoSettings"];
   attachments?: AssistantConversationRecord["attachments"];
   toolCalls?: AssistantConversationRecord["toolCalls"];
+  skillPlanReview?: AssistantConversationRecord["skillPlanReview"];
 }
 
 export interface AssistantHistoryConversation {
@@ -63,6 +64,7 @@ export function buildAssistantHistory(
                 role: "assistant" as const,
                 ...(record.reasoningSummary?.trim() ? { reasoningSummary: record.reasoningSummary } : {}),
                 ...(record.toolCalls?.length ? { toolCalls: record.toolCalls } : {}),
+                ...(record.skillPlanReview ? { skillPlanReview: record.skillPlanReview } : {}),
                 mediaType: record.mediaType, videoSettings: record.videoSettings,
                 ...splitStoredAssistantResponse(record)
               }]

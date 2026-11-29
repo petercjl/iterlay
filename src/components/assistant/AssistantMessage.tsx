@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Streamdown } from "streamdown";
+import { Streamdown, defaultRemarkPlugins } from "streamdown";
 import "streamdown/styles.css";
+import { AssistantFileLink, remarkAssistantFileLinks } from "./AssistantFileLink";
+
+const assistantRemarkPlugins = [...Object.values(defaultRemarkPlugins), remarkAssistantFileLinks];
+const assistantMarkdownComponents = { "tuda-file-link": AssistantFileLink };
+const assistantAllowedTags = { "tuda-file-link": ["path"] };
 
 export function AssistantMessageFrame({
   role,
@@ -73,6 +78,9 @@ export function AssistantResponse({
         caret={revealing ? "block" : undefined}
         controls={false}
         linkSafety={{ enabled: true }}
+        remarkPlugins={assistantRemarkPlugins}
+        allowedTags={assistantAllowedTags}
+        components={assistantMarkdownComponents}
       >
         {visible}
       </Streamdown>

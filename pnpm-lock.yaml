@@ -19,6 +19,12 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.97)(@modelcontextprotocol/sdk@1.30.0(zod@3.25.76))(@smithy/signature-v4@5.7.5)(ws@8.22.2)(zod@3.25.76)
+      '@lumyne/portable-skill-creator':
+        specifier: 0.2.2
+        version: 0.2.2
+      '@lumyne/skill-flow-explainer':
+        specifier: 0.1.2
+        version: 0.1.2
       '@mariozechner/pi-agent-core':
         specifier: 0.73.1
         version: 0.73.1(@modelcontextprotocol/sdk@1.30.0(zod@3.25.76))(@opentelemetry/api@1.9.0)(ws@8.22.2)(zod@3.25.76)
@@ -46,9 +52,6 @@ importers:
       node-html-parser:
         specifier: 7.1.0
         version: 7.1.0
-      npm:
-        specifier: 11.21.2
-        version: 11.21.2
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -239,6 +242,9 @@ importers:
       nodemon:
         specifier: ^3.1.14
         version: 3.1.14
+      npm:
+        specifier: 11.21.2
+        version: 11.21.2
       ogl:
         specifier: ^1.0.11
         version: 1.0.11
@@ -1268,6 +1274,16 @@ packages:
 
   '@lezer/lr@1.4.11':
     resolution: {integrity: sha512-UwgZcl1R66H2hDzBrA7kWyYmX6s8p5TQ+e/t7CuvgCtBEPxbEPaHYHu+pJBvTvDotEJpuQkJjbXuHiw5Cixxgw==}
+
+  '@lumyne/portable-skill-creator@0.2.2':
+    resolution: {integrity: sha512-jhhd8fAb0iGM7uUVCIbyfa1HzcxHYSJf7Ah/Cv7OESAdfbQJ3n+BimqMMcAa71+mPGwwi0XtjrGjORDOoAqeIw==}
+    engines: {node: '>=22'}
+    hasBin: true
+
+  '@lumyne/skill-flow-explainer@0.1.2':
+    resolution: {integrity: sha512-KUqpTvz5H05ycVouveqo5wuoe+OXK1605yEPUZkIbXAiPgVrPK15FgFjN7uIUS6i8dbmq6IYzrvGsUoG/8YQRQ==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   '@malept/cross-spawn-promise@2.0.0':
     resolution: {integrity: sha512-1DpKU0Z5ThltBwjNySMC14g0CkbyhCaz9FkhxqNsZI6uAPJXFS8cMXlBKo26FJ8ZuW6S9GCMcR9IO5k2X5/9Fg==}
@@ -7340,6 +7356,10 @@ snapshots:
   '@lezer/lr@1.4.11':
     dependencies:
       '@lezer/common': 1.5.4
+
+  '@lumyne/portable-skill-creator@0.2.2': {}
+
+  '@lumyne/skill-flow-explainer@0.1.2': {}
 
   '@malept/cross-spawn-promise@2.0.0':
     dependencies:

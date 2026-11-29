@@ -55,6 +55,7 @@ interface Props {
   busy: boolean;
   inputDisabled: boolean;
   assistant: ReactNode;
+  assistantRunStatus?: ReactNode;
   value: string;
   directValue: string;
   focusNonce?: number;
@@ -336,7 +337,7 @@ export function PromptFusionDock(props: Props): React.ReactElement {
           <span className="prompt-fusion-collapsed-label">
             {uiText("创作助手")}
           </span>
-          {props.busy ? (
+          {props.busy && !props.assistantRunStatus ? (
             <span className="prompt-fusion-collapsed-status text-muted-foreground">
               {uiText("正在处理")}
             </span>
@@ -347,6 +348,7 @@ export function PromptFusionDock(props: Props): React.ReactElement {
         className="prompt-fusion-composer"
         data-confirming={hasConfirmation || undefined}
       >
+        {mode === "chat" ? props.assistantRunStatus : null}
         <div ref={composerRef} className="prompt-fusion-composer-swap">
           {hasConfirmation ? (
             <div

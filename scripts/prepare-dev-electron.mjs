@@ -4,6 +4,7 @@ import { access, copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } fro
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { copyNpmRuntime, npmPackagePath } from "./bundle-npm-runtime.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = path.resolve(import.meta.dirname, "..");
@@ -20,8 +21,9 @@ export async function prepareDevElectron() {
   const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
   const launcher = `#!/bin/sh\ncd ${quote(projectRoot)} || exit 1\nexport PATH=${quote(`${path.dirname(process.execPath)}:${path.dirname(pnpm)}`)}:"$PATH"\nexec ${quote(process.execPath)} ${quote(path.join(projectRoot, "scripts/launch-desktop-dev.mjs"))}\n`;
   const key = createHash("sha256")
-    .update("tuda-dev-bundle-v4-reusable-launch")
+    .update("tuda-dev-bundle-v5-npm-runtime")
     .update(`${version}-${process.arch}`)
+    .update(await readFile(npmPackagePath))
     .update(projectRoot)
     .update(process.execPath)
     .update(JSON.stringify(brand))
@@ -35,6 +37,7 @@ export async function prepareDevElectron() {
   try {
     const installed = JSON.parse(await readFile(receipt, "utf8"));
     await access(targetExecutable);
+    await access(path.join(targetApp, "Contents/Resources/npm-runtime/bin/npm-cli.js"));
     if (installed.key === key) return targetExecutable;
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
@@ -54,6 +57,7 @@ export async function prepareDevElectron() {
   const stagedApp = path.join(staging, `${brand.name}.app`);
   try {
     execFileSync("/bin/cp", ["-cR", sourceApp, stagedApp]);
+    await copyNpmRuntime(path.join(stagedApp, "Contents/Resources"));
     const plist = path.join(stagedApp, "Contents/Info.plist");
     for (const [field, value] of Object.entries({
       CFBundleName: brand.name,

@@ -53,7 +53,7 @@ import type { SceneDefinition } from "@/lib/scene-library";
 import { settleAssistantToolCalls, type AssistantToolCall } from "@shared/assistant-display";
 import type { CreationArtifact, CreationEvent, CreationReference, CreationSession, CreationSessionMessage } from "@shared/creation-session";
 import type { ReferenceImagePayload } from "@shared/types";
-import { AssistantProcessDetails } from "../assistant/AssistantMessageDetails";
+import { AssistantProcessDetails, AssistantRunStatus } from "../assistant/AssistantMessageDetails";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { CreationArtifactPanel } from "./CreationArtifactPanel";
 import "./creation-workspace.css";
@@ -176,7 +176,7 @@ function toCreationMessage(message: CreateChatMessage): CreationSessionMessage {
   if (message.role === "assistant") return { id: message.id, role: "assistant", content: message.content,
     prompt: message.prompt, confirmed: message.confirmed, mediaType: message.result.mediaType,
     comicDrama: message.comicDrama, toolCalls: message.toolCalls,
-    reasoningSummary: message.reasoningSummary, activitySteps: message.activitySteps,
+    reasoningSummary: message.reasoningSummary, activitySteps: message.activitySteps, skillPlanReview: message.result.skillPlanReview,
     formInteraction: message.result.interaction?.type === "form" ? message.result.interaction : undefined };
   if (message.role === "result") return { id: message.id, role: "result", content: "", prompt: message.prompt,
     artifactIds: message.artifactIds };
@@ -307,6 +307,13 @@ export function CreationAssistantPage({
     [boards, targetBoardId],
   );
   const busy = interpreting || Boolean(generatingMessageId);
+  const latestRun = sessionEvents.findLast(event => event.kind === "run");
+  const latestMessage = messages.at(-1);
+  const latestAssistant = latestMessage?.role === "assistant" ? latestMessage : undefined;
+  const review = latestAssistant?.result.skillPlanReview;
+  const waitingStatus = agentInteraction
+    ? uiText(agentInteraction.interaction.type === "permission" ? "等待你的授权" : agentInteraction.interaction.type === "form" ? "等待你的回答" : "等待你的确认")
+    : !busy && review ? uiText(review.status === "READY" ? "第 {{ui:0}} 版已交付 · 等待你确认" : "第 {{ui:0}} 版已交付 · 等待补充信息", [review.revision]) : undefined;
   const hasImageReferences = references.some((reference) => reference.kind !== "template");
   const matchingSessions = sessions.filter((session) => !session.archived
     && session.title.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()));
@@ -742,7 +749,7 @@ export function CreationAssistantPage({
       if (event.kind !== "run" || event.status !== "running") return event;
       const delivered = session.events.some((item) => item.kind === "artifact" && item.runId === event.runId
         && resolvedArtifacts.some((artifact) => artifact.id === item.artifactId && artifact.status === "ready"));
-      return { ...event, status: delivered ? "completed" : "cancelled",
+      return { ...event, status: delivered ? "completed" : "interrupted",
         label: delivered ? "作品已保存" : "上次运行已中断" };
     }));
     setActiveRunId(undefined);
@@ -761,10 +768,10 @@ export function CreationAssistantPage({
       }
       const prompt = message.prompt ?? "";
       return { id: message.id, role: "assistant", content: message.content, prompt,
-        confirmed: message.confirmed || completedPrompts.has(prompt), comicDrama: message.comicDrama, toolCalls: message.toolCalls,
+        confirmed: message.confirmed || completedPrompts.has(prompt), comicDrama: message.comicDrama, toolCalls: settleAssistantToolCalls(message.toolCalls, "cancelled"),
         reasoningSummary: message.reasoningSummary, activitySteps: message.activitySteps,
         result: { message: message.content, intent: prompt ? "direct" : "chat", mediaType: message.mediaType,
-          interaction: message.formInteraction,
+          interaction: message.formInteraction, skillPlanReview: message.skillPlanReview,
           fields: prompt ? [{ label: "提示词", value: prompt }] : [] } };
     }));
     setValue(session.draft ?? "");
@@ -1501,7 +1508,7 @@ export function CreationAssistantPage({
                   {(() => {
                     const previous = messages[messageIndex - 1];
                     return previous?.role === "assistant" ? <AssistantProcessDetails
-                      reasoningSummary={previous.reasoningSummary} activitySteps={previous.activitySteps} calls={previous.toolCalls} /> : null;
+                      reasoningSummary={previous.reasoningSummary} activitySteps={previous.activitySteps} calls={previous.toolCalls} showRunStatus={false} /> : null;
                   })()}
                   </div>
                 ) : message.role === "assistant" ? (
@@ -1515,7 +1522,7 @@ export function CreationAssistantPage({
                       streaming={message.streaming}
                     /> : null}
                     {messages[messageIndex + 1]?.role !== "error" ? <AssistantProcessDetails
-                      reasoningSummary={message.reasoningSummary} activitySteps={message.activitySteps} streaming={message.streaming && !message.content.trim()} calls={message.toolCalls} statusLabel={message.streaming ? activity : undefined} /> : null}
+                      reasoningSummary={message.reasoningSummary} activitySteps={message.activitySteps} calls={message.toolCalls} showRunStatus={false} /> : null}
                     {agentInteraction?.messageId === message.id &&
                     agentInteraction.interaction.type === "permission" ? (
                       <AssistantPermissionCard
@@ -1771,6 +1778,8 @@ export function CreationAssistantPage({
               <ArrowDown size={18} />
             </button>
           ) : null}
+          <AssistantRunStatus key={latestRun?.id ?? conversationId} running={busy} waiting={waitingStatus} activity={activity}
+            calls={latestAssistant?.toolCalls} outcome={!busy && latestRun?.status !== "running" ? latestRun?.status : undefined} />
           <AssistantComposerFrame data-busy={busy}>
             {references.length ? <div className="creation-reference-rail" aria-label={uiText("创作参考素材")}>
               {references.map((reference) => <div key={reference.id} className="creation-reference-item" title={reference.name}>

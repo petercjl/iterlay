@@ -1,10 +1,18 @@
 import type { useI18n } from "@/i18n";
-import { settleCancelledAssistantMessages, settleFailedAssistantMessage } from "@/lib/prompt-assistant";
+import { settleFailedAssistantMessage } from "@/lib/prompt-assistant";
 import type { SceneCollaborationStreamHandlers } from "@/lib/scene-collaboration-stream";
 import { mergeAssistantToolCall, settleAssistantToolCalls } from "@shared/assistant-display";
 import type { CollaborateSceneResult } from "@shared/types";
 import type { RefObject } from "react";
 import type { useAssistantSessionState } from "./use-assistant-session-state";
+import type { AiAssistantMessage } from "@/components/assistant/assistant-types";
+
+export function cancelAssistantRun(messages: AiAssistantMessage[]): AiAssistantMessage[] {
+  return messages.map(message => !message.streaming ? message : {
+    ...message, streaming: false, runOutcome: "cancelled",
+    toolCalls: settleAssistantToolCalls(message.toolCalls, "cancelled")
+  });
+}
 type AssistantStreamOptions = Pick<ReturnType<typeof useAssistantSessionState>, "assistantRequestVersionRef" | "setAssistantMessages" | "setAssistantActivity" | "assistantBackgroundRequestRef" | "setAssistantHasUnreadResult" | "setAssistantInteraction" | "setAssistantValue" | "setAssistantStreaming" | "assistantStreamRef"> & {
   requestVersion: number;
   assistantMessageId: string;
@@ -55,6 +63,8 @@ export function createAssistantStreamHandlers({
         // Progress labels (including result-repair activity) belong to the
         // finished request, not the confirmation it may create next.
         setAssistantActivity(null);
+        setAssistantMessages((current) => current.map(message => message.id === assistantMessageId
+          ? { ...message, runOutcome: "completed", skillPlanReview: result.skillPlanReview } : message));
         onResult(result);
         assistantBackgroundRequestRef.current = false;
         if (!assistantOpenRef.current) setAssistantHasUnreadResult(true);
@@ -78,6 +88,7 @@ export function createAssistantStreamHandlers({
         item.id === assistantMessageId
           ? {
             ...settleFailedAssistantMessage(item, message),
+            runOutcome: "failed",
             toolCalls: settleAssistantToolCalls(item.toolCalls, "error"),
             receipt: {
               label: t("assistant.retry.checkState"),
@@ -99,9 +110,7 @@ export function createAssistantStreamHandlers({
       if (assistantRequestVersionRef.current !== requestVersion) return;
       setAssistantActivity(null);
       setAssistantInteraction(null);
-      setAssistantMessages((current) => settleCancelledAssistantMessages(current).map((message) => ({
-        ...message, toolCalls: settleAssistantToolCalls(message.toolCalls, "cancelled")
-      })));
+      setAssistantMessages(cancelAssistantRun);
       assistantBackgroundRequestRef.current = false;
       setAssistantStreaming(false);
       assistantStreamRef.current = null;

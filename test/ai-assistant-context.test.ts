@@ -216,7 +216,7 @@ describe("AI assistant activity state", () => {
         messages: [{
           id: "assistant-streaming",
           role: "assistant",
-          content: "",
+          content: "我会先整理资料。",
           streaming: true
         }],
         value: "",
@@ -228,7 +228,8 @@ describe("AI assistant activity state", () => {
       })));
     });
 
-    expect(container.querySelectorAll("[data-assistant-process]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-assistant-run-status]")).toHaveLength(1);
+    expect(container.querySelector(".assistant-chat-compose-area [data-assistant-run-status]")).not.toBeNull();
     expect(container.querySelector("[data-assistant-activity]")).toBeNull();
     expect(container.textContent).toContain("正在读取漫剧画板");
     expect(container.textContent).not.toContain("正在思考");

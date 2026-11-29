@@ -1,5 +1,6 @@
 import { withModelTrace } from "./debug-network.js";
 import { ensureAgentToapis } from "./company/agent-toapis.js";
+import { ensurePortableSkillSystem } from "./agents/portable-skill-system.js";
 import { readSkillLibrary, mutateSkillLibrary } from "./skill-library.js";
 import { tudaAgentHome, rebaseAgentPath } from "./tuda-agent-home.js";
 import { createHash } from "node:crypto";
@@ -9,6 +10,7 @@ import { continueWithScreenCapture } from "./application/screen-collaboration.js
 import { createScreenAccessService } from "./application/screen-access.js";
 import { capturePrimaryScreen, getScreenAccessStatus, openScreenCaptureSettings } from "./screen-access.js";
 import { createAssistantSessionService } from "./application/assistant-session.js";
+import { registerAssistantFileMenu } from "./assistant-file-menu.js";
 import type { CreationArtifact, CreationSession } from "../shared/creation-session.js";
 import { normalizeAssistantReferenceImage } from "./application/assistant-reference-image.js";
 import { normalizeTemplateExtractionScenario, normalizeMemoryQueryValue } from "./application/assistant-request.js";
@@ -511,8 +513,13 @@ export function registerIpc({
       overrideRoot
     );
     const toapisSkill = await ensureAgentToapis(tudaAgentDirectory());
+    const portableSkillSystem = request.assistantSurface === "comic-drama" ? undefined : await ensurePortableSkillSystem(tudaAgentDirectory());
     skills.paths = [...skills.paths, toapisSkill];
     skills.ids = [...skills.ids, "toapiscli"];
+    if (portableSkillSystem) {
+      skills.paths.unshift(getBuiltInSkillCreatorPath(), portableSkillSystem.skillPath, portableSkillSystem.templateSkillPath);
+      skills.ids.push("skill-creator", "portable-skill-creator", "skill-flow-explainer");
+    }
     const currentSettings = getAgentSettings();
     const resolvedSettings = request.assistantSurface === "comic-drama"
       ? {
@@ -535,6 +542,7 @@ export function registerIpc({
       settings: resolvedSettings,
       requiredSkillPaths: skills.paths,
       requiredSkillIds: skills.ids,
+      portableSkillSystem,
       recordLog: (entry: import("../shared/pi-agent-log.js").PiAgentLogInput) => {
         piAgentLogs.record({ ...entry, taskId: logTaskId });
       },
@@ -720,17 +728,22 @@ export function registerIpc({
       referenceImagePaths: request.referenceImages.flatMap((reference) => reference.imagePath ? [reference.imagePath] : []),
       referenceNodeIds: request.referenceImages.flatMap((reference) => reference.sourceNodeId ? [reference.sourceNodeId] : []) });
   };
+  const getBuiltInSkillsRoot = () => app.isPackaged
+    ? path.join(process.resourcesPath, "skills")
+    : path.join(app.getAppPath(), "resources", "skills");
+  const getBuiltInSkillCreatorPath = () => path.join(getBuiltInSkillsRoot(), "skill-creator", "SKILL.md");
   const getAssistantSkillRoots = () => ({
-    builtInRoot: app.isPackaged
-      ? path.join(process.resourcesPath, "skills", "tuda-assistants")
-      : path.join(app.getAppPath(), "resources", "skills", "tuda-assistants"),
+    builtInRoot: path.join(getBuiltInSkillsRoot(), "tuda-assistants"),
     overrideRoot: path.join(tudaAgentHome(app.getPath("home"), !app.isPackaged), "assistant-skills")
   });
   const discoverCurrentAgentResources = async () => {
     const roots = getAssistantSkillRoots();
     const guides = await listAssistantSkills(roots.builtInRoot, roots.overrideRoot);
     const toapisSkill = await ensureAgentToapis(tudaAgentDirectory());
-    return discoverPiAgentResources(executionContext().workspace ?? app.getPath("userData"), tudaAgentDirectory(), getAgentSettings(), [...guides.map((skill) => skill.activePath), toapisSkill]);
+    const portable = await ensurePortableSkillSystem(tudaAgentDirectory());
+    return discoverPiAgentResources(executionContext().workspace ?? app.getPath("userData"), tudaAgentDirectory(), getAgentSettings(), [
+      getBuiltInSkillCreatorPath(), portable.skillPath, portable.templateSkillPath, ...guides.map((skill) => skill.activePath), toapisSkill
+    ]);
   };
   const sceneCollaborationStreams = new Map<
     string,
@@ -1028,6 +1041,7 @@ export function registerIpc({
       void analytics.track("settings.updated");
     }
   });
+  registerAssistantFileMenu(() => settings.getSettings().language);
   ipcMain.handle("assistant:screenAccess:status", () => getScreenAccessStatus(settings.getSettings().assistantScreenAccess));
   ipcMain.handle("assistant:screenAccess:openSettings", () => openScreenCaptureSettings());
   ipcMain.handle("pi-agent:resources:list", () => discoverCurrentAgentResources());

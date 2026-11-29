@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Type } from "typebox";
@@ -9,29 +10,43 @@ const require = createRequire(import.meta.url);
 const packagePattern = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:@[a-zA-Z0-9.*^~>=<|+-]+)?$/;
 const queues = new Map<string, Promise<unknown>>();
 
+export function npmCliEntry(): string {
+  if (process.resourcesPath) {
+    const bundled = path.join(process.resourcesPath, "npm-runtime", "bin", "npm-cli.js");
+    if (existsSync(bundled)) return bundled;
+    if (!process.defaultApp) throw new Error("Tuda 安装包缺少内置 npm 运行时。请通过桌面应用检查更新。");
+  }
+  return path.join(path.dirname(require.resolve("npm/package.json")), "bin", "npm-cli.js");
+}
+
 export function npmPackageName(spec: string): string {
   if (!packagePattern.test(spec)) throw new Error("请输入 npm 包名及可选版本；支持公共 npm registry 包。");
   return spec.slice(0, spec.indexOf("@", 1) === -1 ? undefined : spec.indexOf("@", 1));
 }
 
 /** Child tools receive ordinary runtime variables, never the application's model credentials. */
-export function npmToolEnvironment(root: string): NodeJS.ProcessEnv {
+export function npmToolEnvironment(root: string, packageName?: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (/^(path|home|userprofile|systemroot|windir|comspec|pathext|temp|tmp|tmpdir|lang|lc_all|appdata|localappdata|https?_proxy|all_proxy|no_proxy|node_extra_ca_certs|ssl_cert_file)$/i.test(key)) env[key] = value;
   }
   return { ...env, ELECTRON_RUN_AS_NODE: "1", NO_COLOR: "1",
+    npm_execpath: npmCliEntry(),
     npm_config_cache: path.join(root, "cache"),
     npm_config_userconfig: path.join(root, "npmrc"),
     npm_config_globalconfig: path.join(root, "global-npmrc"),
     npm_config_registry: "https://registry.npmjs.org",
-    npm_config_update_notifier: "false" };
+    npm_config_update_notifier: "false",
+    // The suite's own component manager otherwise defaults to shared state under the user's home.
+    ...(packageName === "@petercjl/taobao-ai-ops" && {
+      TAOBAO_AI_OPS_STATE_DIR: path.join(root, "package-state", "taobao-ai-ops")
+    }) };
 }
 
-export function runNpmToolProcess(entry: string, args: string[], cwd: string, root: string, signal?: AbortSignal, timeout = 120_000): Promise<string> {
+function runNpmToolProcess(entry: string, args: string[], root: string, signal?: AbortSignal, timeout = 120_000, packageName?: string): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(process.execPath, [entry, ...args], {
-      cwd, env: npmToolEnvironment(root), signal, timeout, maxBuffer: 2 * 1024 * 1024, windowsHide: true
+      cwd: root, env: npmToolEnvironment(root, packageName), signal, timeout, maxBuffer: 2 * 1024 * 1024, windowsHide: true
     }, (error, stdout, stderr) => {
       if (error) reject(new Error(signal?.aborted ? "操作已停止，重新检查已安装状态后继续。"
         : `npm 工具执行失败：${(stderr || stdout || error.message).slice(-8000)}`));
@@ -92,9 +107,9 @@ export function createNpmPackageTools(agentDir: string): ToolDefinition[] {
       const previous = queues.get(root) ?? Promise.resolve();
       const job = previous.catch(() => undefined).then(async () => {
         signal?.throwIfAborted();
+        const entry = npmCliEntry();
         await prepare(root);
-        const entry = path.join(path.dirname(require.resolve("npm/package.json")), "bin", "npm-cli.js");
-        await runNpmToolProcess(entry, ["install", spec, "--prefix", root, "--save-exact", "--ignore-scripts", "--no-audit", "--no-fund", "--fetch-retries=1", "--fetch-timeout=30000", "--registry=https://registry.npmjs.org"], root, root, signal, 300_000);
+        await runNpmToolProcess(entry, ["install", spec, "--prefix", root, "--save-exact", "--ignore-scripts", "--no-audit", "--no-fund", "--fetch-retries=1", "--fetch-timeout=30000", "--registry=https://registry.npmjs.org"], root, signal, 300_000);
         return result({ ...await installed(root, name), scriptsSkipped: true, skillDirectory: path.join(agentDir, "skills"),
           next: "使用 run_npm_package 运行已安装包的 --help 或版本命令，核对包的真实使用方式。" });
       });
@@ -110,14 +125,15 @@ export function createNpmPackageTools(agentDir: string): ToolDefinition[] {
     execute: async (_id, raw, signal) => {
       const args = raw as { package: string; command?: string; args: string[]; timeoutSeconds?: number };
       await queues.get(root)?.catch(() => undefined);
-      const pkg = await installed(root, npmPackageName(args.package));
+      const packageName = npmPackageName(args.package);
+      const pkg = await installed(root, packageName);
       const command = args.command ?? (Object.keys(pkg.bins).length === 1 ? Object.keys(pkg.bins)[0] : "");
       if (!Object.hasOwn(pkg.bins, command)) throw new Error(`请选择包提供的 CLI：${Object.keys(pkg.bins).join(", ") || "此包没有 CLI"}`);
       const entry = await realpath(path.resolve(pkg.directory, pkg.bins[command]));
       const relative = path.relative(await realpath(pkg.directory), entry);
       if (relative.startsWith(`..${path.sep}`) || relative === ".." || path.isAbsolute(relative)) throw new Error("包的 CLI 入口超出了包目录。");
       return result({ package: pkg.name, version: pkg.version, command, directory: root,
-        output: await runNpmToolProcess(entry, args.args, root, root, signal, (args.timeoutSeconds ?? 120) * 1000) });
+        output: await runNpmToolProcess(entry, args.args, root, signal, (args.timeoutSeconds ?? 120) * 1000, packageName) });
     }
   }];
 }

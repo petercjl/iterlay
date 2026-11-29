@@ -1,0 +1,62 @@
+{
+  "language": "zh-CN",
+  "title": "Tuda Dev 内置 skill-creator",
+  "revision": 1,
+  "status": "DELIVERED",
+  "summary": "让创作助手具备基础 Skill 创建流程，并让 portable-skill-creator 能按名称加载它。",
+  "input": "用自然语言描述要创建或修改的 Skill，或者由 portable-skill-creator 提供已确认的设计。",
+  "output": "Tuda 内置系统 Skill、写入当前账号和空间的测试 Skill，以及 macOS Dev 验证结果。",
+  "steps": [
+    {
+      "name": "让助手找到创建器",
+      "input": "创建 Skill 的自然语言请求，或按准确名称查找的依赖请求。",
+      "work": "由 Tuda 在系统 Skill 列表注册并加载 skill-creator。",
+      "handoff": "助手拿到真实的 SKILL.md 路径并读取创建指南。",
+      "method": "走 Tuda 现有的系统 Skill 发现和 Pi 加载链路。仅在创建相关任务调用，验证准确名称、系统分类和同名冲突。",
+      "evidence": "Tuda 已有系统 Skill 发现与 Pi 按需加载机制。",
+      "decision": "采用 portable-skill-creator 所需的准确名称 skill-creator。",
+      "exception": "如有同名条目，核查加载顺序和冲突诊断，确认实际读取的是 Tuda 内置版本。",
+      "acceptance": "Dev 的 Skill 清单准确显示系统 skill-creator，创作助手可以读取。"
+    },
+    {
+      "name": "设计并保存用户 Skill",
+      "input": "用户的用途、典型输入、输出、工具和需要处理的例外。",
+      "work": "明确触发场景和执行步骤，再将经过确认的设计保存到本地。",
+      "handoff": "把实际文件路径与需要校验的配套文件交给校验步骤。",
+      "method": "参考 Codex 的精简说明、按需附带资源和验证流程，为 Tuda 编写原生创建指南。新建默认用 create_user_skill 生成 SKILL.md。确有需要时才在新建目录补充脚本、参考或模板。更新已有用户 Skill 时只修改用户指定的文件。",
+      "evidence": "Tuda 的 create_user_skill 按账号和空间写入，返回保存路径并阻止同名覆盖。",
+      "decision": "系统指南负责编排流程，现有工具负责落盘。业务设计采用直接编写方式，依据实际工具契约和 Codex 基础创建流程。",
+      "exception": "写入或校验失败时说明具体问题和已写入文件，修正后返回校验。",
+      "acceptance": "Dev 对话调用现有工具，真实文件位于当前 Dev 账号与空间的本地 Skill 目录。"
+    },
+    {
+      "name": "校验并在 Dev 对话验证",
+      "input": "新建 Skill 的实际路径和一个简单的测试任务。",
+      "work": "核对名称、简介、资源和加载状态，下一轮使用创建出的 Skill，并验证便携创建器能定位基础依赖。",
+      "handoff": "交付 Dev 验证结果与可核对的文件路径。",
+      "method": "为系统指南提供明确的基础格式校验入口，覆盖合法结构和关键无效输入。验证系统注册、Dev 构建、工具写入、下一轮加载和便携创建器的精确依赖解析。",
+      "evidence": "Pi 已有 Skill 目录发现和加载能力，便携创建器要求基础校验。",
+      "decision": "按 macOS Dev 实际验证结果报告。系统 Skill 及其校验文件随应用资源管理。",
+      "exception": "区分目录发现、文件格式、工具执行和下一轮加载故障，修复对应环节后重测。",
+      "acceptance": "系统创建器可按名称定位，测试 Skill 可创建、通过校验并在下一轮加载。"
+    }
+  ],
+  "openDecisions": [],
+  "scope": "新增 Tuda 内置 skill-creator 的 SKILL.md、基础格式校验及规划记录，接入系统 Skill 发现。复用现有本地创建工具。本次交付范围为 macOS Dev。",
+  "verification": "检查系统发现与同名处理，运行基础校验与现有创建工具测试，构建唯一的 Dev-Tuda，验证自然语言创建和下一轮加载，并检查 portable-skill-creator 对基础依赖的解析。",
+  "template": {
+    "name": "skill-flow-explainer",
+    "version": "0.1.1",
+    "sha256": "7e7b17c3b83dd8c05e9ea1a0bc15f6f4ed427649c1aebd7313862b6d9db7a72f"
+  },
+  "changeHistory": [
+    {
+      "revision": 1,
+      "kind": "created",
+      "date": "2026-11-29",
+      "change": "新增 Tuda 系统 Skill 创建指南，复用本地创建工具，提供基于 Pi 的格式校验。",
+      "reason": "为创作助手提供系统自带的 Skill 创建流程。",
+      "validation": "macOS Dev 真实对话直接选用系统创建器。创建工具和校验工具均成功，下一轮显式加载新 Skill 并输出符合约定的四行结果。22 项相关测试、Electron 类型检查及同名优先级检查通过。正式版发布和其他平台未验收。"
+    }
+  ]
+}

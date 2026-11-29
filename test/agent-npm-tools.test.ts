@@ -6,13 +6,13 @@ import { createNpmPackageTools, npmPackageName, npmToolEnvironment } from "../el
 
 const directories: string[] = [];
 afterEach(async () => { await Promise.all(directories.splice(0).map(dir => rm(dir, { recursive: true, force: true }))); });
-async function fixture() {
+async function fixture(packageName = "@fixture/cli") {
   const dir = await mkdtemp(path.join(os.tmpdir(), "tuda-npm-test-")); directories.push(dir);
   const root = path.join(dir, "npm-tools");
-  const pkg = path.join(root, "node_modules", "@fixture", "cli");
+  const pkg = path.join(root, "node_modules", packageName);
   await mkdir(pkg, { recursive: true });
-  await writeFile(path.join(root, "package.json"), JSON.stringify({ dependencies: { "@fixture/cli": "1.2.3" } }));
-  await writeFile(path.join(pkg, "package.json"), JSON.stringify({ name: "@fixture/cli", version: "1.2.3", bin: { "fixture-cli": "cli.mjs" } }));
+  await writeFile(path.join(root, "package.json"), JSON.stringify({ dependencies: { [packageName]: "1.2.3" } }));
+  await writeFile(path.join(pkg, "package.json"), JSON.stringify({ name: packageName, version: "1.2.3", bin: { "fixture-cli": "cli.mjs" } }));
   await writeFile(path.join(pkg, "cli.mjs"), 'console.log(JSON.stringify({args: process.argv.slice(2), cwd: process.cwd(), hasKey: Boolean(process.env.TUDA_NPM_TEST_SECRET)}))');
   const tools = createNpmPackageTools(dir);
   const invoke = (name: string, args: unknown, signal?: AbortSignal) => tools.find(t => t.name === name)!.execute("test", args, signal, undefined, {} as never);
@@ -50,6 +50,25 @@ describe("Tuda npm package capability", () => {
     await writeFile(path.join(f.root, "outside.mjs"), "");
     await expect(f.invoke("run_npm_package", { package: "@fixture/cli", args: [] })).rejects.toThrow("超出");
     expect(await readFile(path.join(f.root, "outside.mjs"), "utf8")).toBe("");
+  });
+  it("supplies the app's npm to nested commands and scopes suite state for each agent", async () => {
+    const packageName = "@petercjl/taobao-ai-ops";
+    const first = await fixture(packageName);
+    const second = await fixture(packageName);
+    for (const f of [first, second]) {
+      await writeFile(path.join(f.pkg, "cli.mjs"), `
+        import { execFileSync } from "node:child_process";
+        const version = execFileSync(process.execPath, [process.env.npm_execpath, "--version"], { encoding: "utf8" }).trim();
+        console.log(JSON.stringify({ version, state: process.env.TAOBAO_AI_OPS_STATE_DIR }));
+      `);
+      const output = await f.invoke("run_npm_package", { package: packageName, args: [] });
+      const payload = JSON.parse((output.content[0] as { text: string }).text);
+      expect(JSON.parse(payload.output)).toEqual({
+        version: expect.stringMatching(/^\d+\.\d+\.\d+$/u),
+        state: path.join(f.root, "package-state", "taobao-ai-ops")
+      });
+    }
+    expect(npmToolEnvironment(first.root)).not.toHaveProperty("TAOBAO_AI_OPS_STATE_DIR");
   });
   it("does not pass model credentials or npm user tokens into child tools", () => {
     expect(npmToolEnvironment("/scoped")).not.toHaveProperty("OPENAI_API_KEY");

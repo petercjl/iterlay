@@ -77,6 +77,7 @@ export class AssistantConversationStore {
     videoSettings?: AssistantConversationRecord["videoSettings"];
     attachments?: AssistantConversationRecord["attachments"];
     toolCalls?: AssistantConversationRecord["toolCalls"];
+    skillPlanReview?: AssistantConversationRecord["skillPlanReview"];
     conversationId?: string;
     memoryQuery?: AssistantMemoryQuery;
   }): Promise<AssistantConversationRecord | null> {
@@ -98,6 +99,7 @@ export class AssistantConversationStore {
         mediaType: input.mediaType, videoSettings: input.videoSettings,
         ...(input.attachments?.length ? { attachments: input.attachments } : {}),
         ...(input.toolCalls?.length ? { toolCalls: input.toolCalls } : {}),
+        ...(input.skillPlanReview ? { skillPlanReview: input.skillPlanReview } : {}),
         occurredAt: new Date().toISOString(),
         boardId: input.memoryQuery?.boardId,
         sceneId: input.memoryQuery?.sceneId,

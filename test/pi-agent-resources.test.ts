@@ -98,12 +98,19 @@ describe("Pi Agent resources", () => {
   });
 });
 
- it("classifies Tuda built-in guides separately from user-owned skills", async () => {
+ it("uses the same system Skill as the active loader when an npm package installs a copy", async () => {
     const { cwd, agentDir } = await fixture();
     const builtin = path.join(cwd, "builtin", "guide", "SKILL.md");
     await mkdir(path.dirname(builtin), { recursive: true });
     await writeFile(builtin, "---\nname: builtin-guide\ndescription: Built-in fixture\n---\nGuide");
+    const localCopy = path.join(agentDir, "skills", "guide", "SKILL.md");
+    await mkdir(path.dirname(localCopy), { recursive: true });
+    await writeFile(localCopy, "---\nname: builtin-guide\ndescription: npm copy\n---\nUser copy");
     const inventory = await discoverPiAgentResources(cwd, agentDir, settings(), [builtin]);
-    expect(inventory.skills.find((skill) => skill.name === "builtin-guide")).toMatchObject({ skillCategory: "system", canDelete: false });
+    const loader = await createPiAgentResourceLoader(cwd, agentDir, settings(), "System", [builtin, path.join(agentDir, "skills")]);
+    expect(inventory.skills.find((skill) => skill.name === "builtin-guide")).toMatchObject({
+      path: loader.getSkills().skills.find((skill) => skill.name === "builtin-guide")?.filePath,
+      skillCategory: "system", canDelete: false
+    });
     expect(inventory.skills.find((skill) => skill.name === "system-skill")).toMatchObject({ skillCategory: "user", canDelete: true });
   });

@@ -147,6 +147,7 @@ export interface AssistantConversationRecord {
   videoSettings?: CollaborateSceneResult["videoSettings"];
   attachments?: (import("../assistant-display.js").AssistantAttachmentSnapshot & { path?: string })[];
   toolCalls?: import("../assistant-display.js").AssistantToolCall[];
+  skillPlanReview?: CollaborateSceneResult["skillPlanReview"];
   occurredAt: string;
   boardId?: string;
   sceneId?: string;
@@ -398,6 +399,7 @@ export interface CollaborateSceneResult {
   fields: SceneAssistantField[];
   /** 画板场景可选的结构化细节版提示词；fields 承载默认应用的简洁版。 */
   detailedPrompt?: string;
+  skillPlanReview?: { revision: number; status: "READY" | "BLOCKED" };
   /** 用户明确要求并行候选时，画板助手建议同步应用的生成数量。 */
   generationCount?: number;
   actions?: SceneAssistantAction[];

@@ -110,6 +110,7 @@
     "libavoid-js": "0.5.0-beta.5",
     "lucide-react": "^0.468.0",
     "nodemon": "^3.1.14",
+    "npm": "11.21.2",
     "ogl": "^1.0.11",
     "playwright": "1.62.1",
     "postcss": "^8.5.6",
@@ -159,11 +160,14 @@
       "!node_modules/**/*.{ts,tsx}",
       "!node_modules/**/{docs,examples,test,tests}{,/**}",
       "!node_modules/**/{README,CHANGELOG,HISTORY}*",
+      "!node_modules/@lumyne/portable-skill-creator{,/**}",
+      "!node_modules/@lumyne/skill-flow-explainer{,/**}",
       "!node_modules/**/@google/genai/dist/web{,/**}"
     ],
     "directories": {
       "output": "release"
     },
+    "afterPack": "./scripts/bundle-npm-runtime.mjs",
     "extraResources": [
       {
         "from": "demo-assets",
@@ -267,6 +271,8 @@
   "dependencies": {
     "@earendil-works/pi-ai": "1.5.2",
     "@earendil-works/pi-coding-agent": "1.5.2",
+    "@lumyne/portable-skill-creator": "0.2.2",
+    "@lumyne/skill-flow-explainer": "0.1.2",
     "@mariozechner/pi-agent-core": "0.73.1",
     "@mariozechner/pi-ai": "0.73.1",
     "@mastergo/vibe-mcp": "1.0.26",
@@ -276,7 +282,6 @@
     "ag-psd": "^28.5.1",
     "fflate": "^0.8.3",
     "node-html-parser": "7.1.0",
-    "npm": "11.21.2",
     "pg": "^8.23.1",
     "tar": "7.5.23",
     "thumbhash": "^0.1.1",

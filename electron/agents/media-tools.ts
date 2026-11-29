@@ -1,9 +1,7 @@
 import type { ToolDefinition } from "./coding-runtime.js";
-import type { ProviderConfig } from "../../shared/types.js";
-import { resolveAgentImageProvider } from "../../shared/tuda-models.js";
 
 /** Tuda owns media routing; Pi executes the tool with the user's selected model. */
-export function bindTudaAgentMediaTools(tools: ToolDefinition[], providers: ProviderConfig[]): ToolDefinition[] {
+export function bindTudaAgentMediaTools(tools: ToolDefinition[]): ToolDefinition[] {
   return tools.map((tool) => {
     if (tool.name === "generate_video") {
       const schema = tool.parameters as { properties?: Record<string, unknown> };
@@ -22,35 +20,25 @@ export function bindTudaAgentMediaTools(tools: ToolDefinition[], providers: Prov
         }
       } as ToolDefinition;
     }
-    if (tool.name === "generate_image") {
-      const schema = tool.parameters as { properties?: Record<string, unknown>; required?: string[] };
-      const properties = { ...schema.properties };
-      delete properties.providerId;
-      properties.model = {
-        type: "string",
-        description: "用户明确指定模型时，传入授权列表中的完整 Tuda 模型名称，包括「· 个人」等后缀。用户未指定时省略此字段，使用当前默认生图模型。"
-      };
-      return {
-        ...tool,
-        parameters: { ...tool.parameters, properties, required: (schema.required ?? []).filter(key => key !== "model" && key !== "providerId") },
-        description: "生成图片并添加到画板。提供提示词、画板和必要参数。用户未指定模型时省略 model，由 Tuda 按当前默认模型的渠道顺序提交。需要指定时使用完整的 Tuda 模型名称。返回 generationId 后查询原任务。若状态未知，等待核对，避免发起重复任务。",
-        execute: async (id, raw, signal, update, context) => {
-          const args = { ...(raw as Record<string, unknown>) };
-          delete args.providerId;
-          return tool.execute(id, { ...args, useImageRouting: true }, signal, update, context);
-        }
-      } as ToolDefinition;
-    }
-    if (tool.name !== "edit_image") return tool;
-    const schema = tool.parameters as { required?: string[] };
+    if (tool.name !== "generate_image" && tool.name !== "edit_image") return tool;
+    const schema = tool.parameters as { properties?: Record<string, unknown>; required?: string[] };
+    const properties = { ...schema.properties };
+    delete properties.providerId;
+    properties.model = {
+      type: "string",
+      description: "用户明确指定型号时使用完整的 Tuda 模型名称。未指定时省略，使用图片类默认模型。"
+    };
+    const operation = tool.name === "generate_image"
+      ? "按提示词生成图片并添加到目标画板。引用素材时传入 Tuda 托管路径。"
+      : "编辑画板上的源图并另存结果，保留原图。处理已认领的修改请求时，须传入 modificationRequestId 和 claimToken，成功后用 finish_modification_request 交付。";
     return {
       ...tool,
-      description: `${tool.description}\n用 list_providers 查询可用的服务和模型。model 必须来自用户在对话中的选择。同名模型按用户指定的服务传入 providerId，用户尚未指定时先询问。`,
-      parameters: { ...tool.parameters, required: [...new Set([...schema.required ?? [], "model"])] },
+      parameters: { ...tool.parameters, properties, required: (schema.required ?? []).filter(key => key !== "model" && key !== "providerId") },
+      description: operation + "Tuda 按型号及请求参数选择已配置的渠道。收到 generationId 后用 get_generation_status 查询原任务。",
       execute: async (id, raw, signal, update, context) => {
-        const args = raw as Record<string, unknown>;
-        const provider = resolveAgentImageProvider(providers, args.model, args.providerId);
-        return tool.execute(id, { ...args, providerId: provider.id }, signal, update, context);
+        const args = { ...(raw as Record<string, unknown>) };
+        delete args.providerId;
+        return tool.execute(id, { ...args, useImageRouting: true }, signal, update, context);
       }
     } as ToolDefinition;
   });

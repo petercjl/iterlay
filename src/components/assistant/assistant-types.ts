@@ -32,6 +32,8 @@ export interface AiAssistantMessage {
   attachments?: AssistantAttachmentSnapshot[];
   toolCalls?: AssistantToolCall[];
   streaming?: boolean;
+  runOutcome?: "completed" | "failed" | "cancelled";
+  skillPlanReview?: CollaborateSceneResult["skillPlanReview"];
   tone?: "default" | "error";
   receipt?: AiAssistantReceipt;
   /** 仅发送给后续模型轮次的完整上下文，不在气泡中展示。 */

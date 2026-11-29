@@ -1,10 +1,58 @@
 import "./assistant-details.css";
 import { useUiText } from "@/i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChainOfThought, ChainOfThoughtHeader, ChainOfThoughtContent, ChainOfThoughtStep } from "@/components/ai-elements/chain-of-thought";
 import { Brain, Check, ChevronDown, Loader2, Wrench, TriangleAlert } from "lucide-react";
 import type { AssistantAttachmentSnapshot, AssistantToolCall } from "@shared/assistant-display";
 import { ImageZoomLightbox } from "@/components/workbench/asset/ImageZoomLightbox";
+
+function toolLabel(name: string): string {
+  return ({
+    finish_assistant_result: "整理创作结果", create_board: "创建画板",
+    generate_image: "生成图片", generate_video: "生成视频",
+    read: "读取资料", read_board: "读取画板", present_form: "收集创作信息",
+    find: "查找资料", grep: "搜索内容", web_search: "查找网页",
+    publish_skill_plan: "生成 Skill 规划", run_skill_creator_checks: "核对 Skill 依赖",
+    create_user_skill: "保存 Skill", finalize_skill_plan: "保存规划记录",
+  } as Record<string, string>)[name] ?? name.replace(/[_-]+/gu, " ");
+}
+
+export type AssistantRunOutcome = "completed" | "failed" | "cancelled" | "interrupted";
+
+export function AssistantRunStatus({ running, activity, calls, waiting, outcome }: {
+  running?: boolean;
+  activity?: string;
+  calls?: AssistantToolCall[];
+  waiting?: string;
+  outcome?: AssistantRunOutcome;
+}): React.ReactElement | null {
+  const uiText = useUiText();
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!running) {
+      setElapsed(0);
+      return;
+    }
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
+  const activeTool = calls?.findLast(call => call.status === "running");
+  const working = running && !waiting;
+  const searching = activeTool && ["find", "grep", "web_search"].includes(activeTool.name);
+  const label = waiting || (working
+    ? searching ? uiText("正在查找资料…")
+      : activeTool ? uiText("正在执行「{{ui:0}}」…", [uiText(toolLabel(activeTool.name))])
+      : uiText(activity || "正在处理…")
+    : outcome ? uiText({ completed: "已完成", failed: "执行失败", cancelled: "已停止", interrupted: "执行中断" }[outcome]) : "");
+  if (!label) return null;
+  const Icon = working ? Loader2 : waiting ? undefined : outcome === "failed" || outcome === "interrupted" ? TriangleAlert : outcome === "cancelled" ? Wrench : Check;
+  return <div className="assistant-run-status" data-assistant-run-status="" role="status" aria-atomic="true">
+    {Icon ? <Icon size={14} aria-hidden="true" className={working ? "animate-spin motion-reduce:animate-none" : undefined} /> : null}
+    <span>{label}</span>
+    {working && elapsed >= 10 ? <span className="assistant-run-elapsed" aria-hidden="true">· {uiText("已用 {{ui:0}} 秒", [String(elapsed)])}</span> : null}
+  </div>;
+}
 
 export function AssistantMessageAttachments({ attachments }: { attachments: AssistantAttachmentSnapshot[] }): React.ReactElement {
   const uiText = useUiText();
@@ -26,12 +74,13 @@ export function AssistantToolGroup({ calls }: { calls: AssistantToolCall[] }): R
 }
 
 /** Display only provider-exposed summaries, execution updates and tool details. */
-export function AssistantProcessDetails({ reasoningSummary, activitySteps, streaming, calls = [], statusLabel }: {
+export function AssistantProcessDetails({ reasoningSummary, activitySteps, streaming, calls = [], statusLabel, showRunStatus = true }: {
   reasoningSummary?: string;
   activitySteps?: string[];
   streaming?: boolean;
   calls?: AssistantToolCall[];
   statusLabel?: string;
+  showRunStatus?: boolean;
 }): React.ReactElement {
   const uiText = useUiText();
   // Generic transport/preparation updates are status, not a useful execution trace.
@@ -41,24 +90,19 @@ export function AssistantProcessDetails({ reasoningSummary, activitySteps, strea
   const failed = calls.some((call) => call.status === "error");
   const cancelled = calls.some((call) => call.status === "cancelled");
   const labels = { running: "运行中", completed: "已完成", error: "失败", cancelled: "已停止" };
-  const toolLabel = (name: string): string => ({
-    finish_assistant_result: "整理创作结果", create_board: "创建画板",
-    generate_image: "生成图片", generate_video: "生成视频",
-    read: "读取资料", read_board: "读取画板", present_form: "收集创作信息",
-  }[name] ?? name.replace(/[_-]+/gu, " "));
   const completedLabel = (step: string): string => step.replace(/[.…]+$/u, "").replace(/^正在/u, "").trim();
   const activeTool = calls.findLast((call) => call.status === "running");
   const hasDetails = Boolean(reasoningSummary?.trim() || steps.length || calls.length);
-  const title = running ? activeTool ? uiText(toolLabel(activeTool.name)) : statusLabel && !isBoilerplate(statusLabel) ? uiText(statusLabel) : uiText("正在思考…")
+  const title = !showRunStatus ? uiText("执行详情") : running ? activeTool ? uiText(toolLabel(activeTool.name)) : statusLabel && !isBoilerplate(statusLabel) ? uiText(statusLabel) : uiText("正在思考…")
     : failed ? uiText("部分失败") : cancelled ? uiText("已停止") : uiText("已完成");
-  if (!hasDetails && !running) return <></>;
+  if (!hasDetails && (!running || !showRunStatus)) return <></>;
   if (!hasDetails) return <div className="assistant-process assistant-chain assistant-chain-status" role="status" data-assistant-process="">
     <Loader2 size={14} className="animate-spin motion-reduce:animate-none" /><span>{title}</span>
   </div>;
   return <ChainOfThought className="assistant-process assistant-chain" data-assistant-process="">
-    <ChainOfThoughtHeader className="assistant-chain-trigger" aria-label={[title, calls.length ? `${calls.length} ${uiText("项工具调用")}` : ""].filter(Boolean).join(" · ")} icon={running ? Loader2 : failed ? TriangleAlert : cancelled ? Wrench : Check}>
+    <ChainOfThoughtHeader className="assistant-chain-trigger" aria-label={[title, calls.length ? `${calls.length} ${uiText("项工具调用")}` : ""].filter(Boolean).join(" · ")} icon={!showRunStatus ? Wrench : running ? Loader2 : failed ? TriangleAlert : cancelled ? Wrench : Check}>
       <span className="assistant-chain-heading">
-        <span className={failed ? "text-destructive" : ""} role={running ? "status" : undefined}>{title}</span>
+        <span className={showRunStatus && failed && !running ? "text-destructive" : ""} role={showRunStatus && running ? "status" : undefined}>{title}</span>
         {calls.length ? <span>{calls.length} {uiText("项工具调用")}</span> : null}
       </span>
     </ChainOfThoughtHeader>

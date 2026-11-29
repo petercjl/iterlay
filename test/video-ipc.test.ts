@@ -182,7 +182,7 @@ describe("video IPC", () => {
             content: [],
             details: await fixture.commands.call("generate_video", request as Record<string, unknown>)
           })
-        }] as Parameters<typeof bindTudaAgentMediaTools>[0], []);
+        }] as Parameters<typeof bindTudaAgentMediaTools>[0]);
         const result = await tool.execute("tool-call",
           { ...args, referenceImagePaths: [assets.toAssetUrl(reference)] }, undefined, undefined, {} as never);
         job = (result.details as { job: VideoGenerationJob }).job;

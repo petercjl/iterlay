@@ -236,7 +236,7 @@ export function createAssistantInstructionSender({
           else {
             // The Agent executes operations through tools. Final text is display-only.
             setAssistantMessages((current) => current.map((message) => message.id === assistantMessageId
-              ? { ...message, content: result.message, streaming: false } : message));
+              ? { ...message, content: result.message, streaming: false, skillPlanReview: result.skillPlanReview } : message));
             setAssistantValue("");
             setAssistantStreaming(false);
             assistantStreamRef.current = null;
@@ -255,6 +255,7 @@ export function createAssistantInstructionSender({
         item.id === assistantMessageId
           ? {
             ...settleFailedAssistantMessage(item, message),
+            runOutcome: "failed",
             receipt: {
               label: t("assistant.retry.checkState"),
               actions: [{

@@ -553,8 +553,8 @@ export class WorkspaceCommands {
     const settings = await api.getSettings();
     const count = number(a.n, 1);
     if (!Number.isInteger(count) || count < 1 || count > 4) throw new Error("图片数量必须是 1 到 4 的整数。");
-    const channels = a.useImageRouting === true && !edit
-      ? agentImageChannels(settings, { model: string(a.model), count, references: references.length, transparent: a.background === "transparent" })
+    const channels = a.useImageRouting === true
+      ? agentImageChannels(settings, { model: string(a.model), count, references: references.length, transparent: a.background === "transparent", edit })
       : undefined;
     const provider = channels?.[0]?.provider ?? settings.providers.find((p) => p.id === (a.providerId || settings.activeProviderId));
     if (!provider || provider.type === "official") throw new Error("请配置自有图片 Provider。");
@@ -573,7 +573,7 @@ export class WorkspaceCommands {
         jobId: target.versions?.find((version) => version.imagePath === sourcePath)?.jobId ?? target.jobId } : undefined,
       modificationRequestId: prepared?.id, idempotencyKey: prepared?.executionKey,
       workflowMode: edit ? "edit" : "generate", creationMode: "general", promptSpec: { primaryRequest: prompt },
-      prompt, model: string(a.model, !edit && !a.providerId && !channels
+      prompt, model: channels?.[0]?.model ?? string(a.model, !edit && !a.providerId && !channels
         ? settings.imageRouting?.models.find(route => route.name === settings.imageRouting?.defaultModel)
           ?.channels.find(channel => channel.providerId === provider.id)?.model ?? provider.model
         : provider.model), size: string(a.size, "auto"),
@@ -594,7 +594,8 @@ export class WorkspaceCommands {
       }));
       submittedToBackend = true;
       const request = { ...input, referenceImages };
-      const result = channels
+      // A claimed modification has one fixed execution key and one durable submission.
+      const result = channels && !prepared
         ? await generateWithImageRouting(channels, request, attempt => api.generateImage(attempt))
         : await api.generateImage(request);
       await this.dependencies.flush();

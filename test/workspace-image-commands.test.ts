@@ -19,19 +19,23 @@ describe("typed workspace image tasks", () => {
     expect(f.flush).toHaveBeenCalledTimes(2);
   });
   it.each([
-    { outcome: "rejected" as const, expected: "succeeded", attempts: ["first", "second"] },
-    { outcome: "unknown" as const, expected: "unknown", attempts: ["first"] }
-  ])("handles an Agent image attempt with $outcome status using one logical task", async ({ outcome, expected, attempts }) => {
+    { tool: "generate_image", outcome: "rejected" as const, expected: "succeeded", attempts: ["first", "second"] },
+    { tool: "generate_image", outcome: "unknown" as const, expected: "unknown", attempts: ["first"] },
+    { tool: "edit_image", outcome: "rejected" as const, expected: "succeeded", attempts: ["first", "second"] },
+    { tool: "edit_image", outcome: "unknown" as const, expected: "unknown", attempts: ["first"] }
+  ])("handles $tool with $outcome status using one logical task", async ({ tool, outcome, expected, attempts }) => {
     const f = workspaceFixture();
     f.mocks.getSettings.mockResolvedValue({
       activeProviderId: "second",
-      providers: ["first", "second"].map(id => ({ id, name: id, type: "openai-compatible", model: "same-model" })),
+      providers: ["first", "second"].map(id => ({ id, name: id, type: "openai-compatible", model: "same-model", supportsReferenceImages: true })),
       providerKeyStatus: { first: true, second: true },
       imageRouting: { defaultModel: "configured-model", models: [{ name: "configured-model", channels:
         ["first", "second"].map(providerId => ({ providerId, model: "same-model" })) }] }
     });
     f.mocks.generateImage.mockRejectedValueOnce(new ImageSubmissionError(outcome, "TEST_FAILURE", "test failure"));
-    const task = await f.commands.call("generate_image", { boardId: "board", prompt: "test", useImageRouting: true }) as { generationId: string };
+    const task = await f.commands.call(tool, { boardId: "board", prompt: "test", useImageRouting: true,
+      ...(tool === "edit_image" ? { sourcePath: "/managed/source.png" } : {})
+    }) as { generationId: string };
     await vi.waitFor(async () => {
       const status = await f.commands.call("get_generation_status", { generationId: task.generationId });
       expect(status).toMatchObject({ status: expected });

@@ -1,11 +1,36 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { beforeEach, expect, it } from "vitest";
-import { AssistantProcessDetails } from "../src/components/assistant/AssistantMessageDetails";
+import { beforeEach, expect, it, vi } from "vitest";
+import { AssistantProcessDetails, AssistantRunStatus } from "../src/components/assistant/AssistantMessageDetails";
 import { I18nProvider } from "../src/i18n";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 beforeEach(() => { window.localStorage.setItem("tuda:language", "zh-CN"); });
+it("keeps the turn active after a tool error and stops the spinner for review or interruption", async () => {
+  vi.useFakeTimers();
+  const container = document.createElement("div"), root = createRoot(container);
+  const render = async (props: Parameters<typeof AssistantRunStatus>[0]) => {
+    await act(async () => root.render(createElement(I18nProvider, null, createElement(AssistantRunStatus, props))));
+  };
+  const failed = { id: "read", name: "read", status: "error" as const };
+  try {
+    await render({ running: true, calls: [failed, { id: "find", name: "find", status: "running" }] });
+    expect(container.textContent).toContain("正在查找资料");
+    await act(async () => { vi.advanceTimersByTime(11000); });
+    expect(container.textContent).toContain("已用 11 秒");
+    await render({ running: true, calls: [failed], activity: "正在整理结果…" });
+    expect(container.textContent).toContain("正在整理结果");
+    await render({ running: false, calls: [failed], waiting: "第 1 版已交付 · 等待你确认", outcome: "completed" });
+    expect(container.textContent).toBe("第 1 版已交付 · 等待你确认");
+    expect(container.querySelector(".animate-spin")).toBeNull();
+    await render({ outcome: "interrupted", calls: [{ id: "find", name: "find", status: "running" }] });
+    expect(container.textContent).toBe("执行中断");
+    expect(container.querySelector(".animate-spin")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
 it("combines activity and tools, preserves user expansion and exposes failures and payloads", async () => {
   const container = document.createElement("div");
   document.body.append(container);

@@ -104,6 +104,7 @@ export function createAssistantSessionService(dependencies: AssistantSessionDepe
         role: request.assistantSurface === "canvas-edit" && index === 0 ? "edit-target" : "reference"
       })),
       toolCalls,
+      skillPlanReview: result.skillPlanReview,
       conversationId: request.conversationId,
       memoryQuery: request.memoryQuery
     });

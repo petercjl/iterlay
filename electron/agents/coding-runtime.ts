@@ -2,6 +2,7 @@
 export {
   DefaultResourceLoader,
   loadSkills,
+  parseFrontmatter,
   ModelRuntime,
   SessionManager,
   SettingsManager,

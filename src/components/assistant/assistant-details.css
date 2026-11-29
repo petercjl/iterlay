@@ -1,3 +1,20 @@
+.assistant-run-status {
+  display: flex;
+  align-items: center;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 8px 7px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.45;
+}
+.assistant-run-status > svg {
+  flex: none;
+}
+.assistant-run-elapsed {
+  font-variant-numeric: tabular-nums;
+}
 .assistant-confirmation {
   display: flex;
   flex-direction: column;

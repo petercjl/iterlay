@@ -7,9 +7,10 @@ import { Type } from "typebox";
 import { createTudaAgentTools } from "../electron/pi-agent-tools.js";
 import { CodexOAuthTextTransport } from "../electron/providers/codex-oauth.js";
 import { TudaAgentService, tudaSessionDirectory } from "../electron/agents/tuda-agent.js";
-import { OpenAICompatibleTextTransport } from "../electron/providers/text-assistant.js";
+import { collaborateSceneAgentStreamWith, OpenAICompatibleTextTransport } from "../electron/providers/text-assistant.js";
 import type { PiAgentResourceOptions } from "../electron/providers/text-assistant.js";
 import type { CollaborateSceneRequest } from "../shared/types.js";
+import { ensurePortableSkillSystem } from "../electron/agents/portable-skill-system.js";
 
 const directories: string[] = [];
 const servers: Server[] = [];
@@ -100,17 +101,78 @@ describe("shared native Pi harness", () => {
     await new TudaAgentService().run({connection:transport.getAgentConnection(),request:f.request,resources:f.resources,systemPrompt:"Tuda Agent",tools:[],onDelta:vi.fn()});
     expect(new URL(f.requests[0].url!,"http://localhost").pathname).toBe(prefix+"/messages");
   },30_000);
-  it("offers npm tools without Shell permission and keeps the restricted comic surface isolated", async () => {
+  it("offers local npm and Skill tools without Shell permission and keeps the restricted comic surface isolated", async () => {
     const f = await fixture([{ name: "manage_npm_package", args: { action: "list" } }, "当前没有安装 npm 包。", "只使用漫剧工具。"]);
     const run = (request = f.request) => new TudaAgentService().run({ connection: f.transport.getAgentConnection(), request,
       resources: f.resources, systemPrompt: "Tuda Agent", tools: [], onDelta: vi.fn() });
     await run();
     expect(JSON.stringify(f.requests[0].body.tools)).toContain("manage_npm_package");
     expect(JSON.stringify(f.requests[0].body.tools)).toContain("run_npm_package");
+    expect(JSON.stringify(f.requests[0].body.tools)).toContain("create_user_skill");
     expect(JSON.stringify(f.requests[1].body.messages)).toContain("packages");
     await run({ ...f.request, conversationId: "comic", assistantSurface: "comic-drama" });
     expect(JSON.stringify(f.requests[2].body.tools)).not.toContain("manage_npm_package");
+    expect(JSON.stringify(f.requests[2].body.tools)).not.toContain("create_user_skill");
   }, 30_000);
+  it("creates a user Skill without filesystem write tools and loads its instructions on the next turn", async () => {
+    const name = "local-checklist";
+    const body = "检查清单并返回 SKILL_BODY_VERIFIED。";
+    const f = await fixture([
+      { name: "create_user_skill", args: { name, description: '按清单检查: "复核"', instructions: body } },
+      "Skill 已保存。",
+      "SKILL_BODY_VERIFIED"
+    ]);
+    const agent = new TudaAgentService();
+    const run = (request: CollaborateSceneRequest) => agent.run({ connection: f.transport.getAgentConnection(), request,
+      resources: f.resources, systemPrompt: "Tuda Agent", tools: [], onDelta: vi.fn() });
+    await run({ ...f.request, instruction: "创建一个检查清单 Skill。" });
+    const file = path.join(f.resources.agentDir, "skills", name, "SKILL.md");
+    expect(await readFile(file, "utf8")).toContain(body);
+    expect(JSON.stringify(f.requests[1].body.messages)).toContain("availableNextTurn");
+    expect((await run({ ...f.request, instruction: "使用刚创建的 Skill。", assistantSurface: "canvas-edit", selectedSkillPath: file })).message)
+      .toBe("SKILL_BODY_VERIFIED");
+    const messages = f.requests[2].body.messages as Array<{ role: string; content: unknown }>;
+    expect(JSON.stringify(messages.filter(message => message.role === "user").at(-1))).toContain(body);
+  }, 30_000);
+  it("presents the original poster plan and creates it after the user's natural confirmation", async () => {
+    const name = "skiwear-product-poster";
+    const f = await fixture([
+      { name: "publish_skill_plan", args: { name, mode: "create", planJson: JSON.stringify({
+        language: "zh-CN", title: "滑雪服海报规划", summary: "制作滑雪服海报", revision: 1, status: "READY",
+        input: "滑雪服产品图", output: "竖版海报、文案与立意",
+        openDecisions: ["建议确认后采用 GPT-Image 2.6。", "建议将 2K 定义为长边 2048 像素。", "建议每次默认一张。"],
+        scope: "本地 Skill", verification: "检查可发现性",
+        knowledgeDesign: { mode: "hybrid", profile: "shareable", wikiAccess: "not-requested", entry: "references/index.md",
+          strategyFiles: ["references/topics/poster.md"] },
+        steps: [{ name: "制作海报", input: "产品图", work: "设计构图", handoff: "海报", method: "按需求排版",
+          evidence: "用户要求", decision: "竖版", exception: "缺图再问", acceptance: "核对尺寸" }]
+      }) } },
+      { name: "create_user_skill", args: { name, description: "滑雪服海报生成", instructions: "按产品图制作海报。" } },
+      "Skill 已创建。"
+    ]);
+    const system = await ensurePortableSkillSystem(f.resources.agentDir);
+    f.resources.portableSkillSystem = system;
+    const baseCreator = path.resolve("resources/skills/skill-creator/SKILL.md");
+    f.resources.requiredSkillPaths = [baseCreator, system.skillPath, system.templateSkillPath];
+    const agent = new TudaAgentService();
+    const run = (instruction: string) => agent.run({ connection: f.transport.getAgentConnection(),
+      request: { ...f.request, instruction }, resources: f.resources, systemPrompt: "Tuda Agent", tools: [], onDelta: vi.fn() });
+    const target = path.join(f.resources.agentDir, "skills", name, "SKILL.md");
+    const first = await run("我需要创建一个skill，这个skill根据输入的滑雪服的产品图，生成这款滑雪服的海报图。");
+    expect(first.skillPlanReview).toEqual({ revision: 1, status: "READY" });
+    const firstMessages = JSON.stringify(f.requests[0].body.messages);
+    expect(firstMessages).toContain("dependencies");
+    expect(firstMessages).toContain(baseCreator);
+    expect(firstMessages).toContain(system.template);
+    expect(first.message).toContain("方案版本 1 · READY");
+    expect(first.message).toContain("建议将 2K 定义为长边 2048 像素。");
+    expect(first.message).toContain("打开独立 HTML 规划页");
+    await expect(readFile(target, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
+    expect((await run("确认，开始创建")).message).toContain("本轮尚未完成 Skill 交付");
+    expect(await readFile(target, "utf8")).toContain("按产品图制作海报。");
+    expect(JSON.stringify(f.requests[1].body.tools)).not.toContain("publish_skill_plan");
+    expect(JSON.stringify(f.requests[1].body.messages)).toContain("当前处于实施阶段");
+  }, 20000);
   it("executes native tools once, retains receipts across entrances and restart, keeps credentials out of sessions", async () => {
     const f = await fixture([{ name: "get_active_board", args: {} }, "已读取画板，只给方案。", "继续上一轮方案。"]);
     const execute = vi.fn(async () => ({ content: [{ type: "text" as const, text: "board-3 receipt-123" }], details: {} }));
@@ -121,7 +183,7 @@ describe("shared native Pi harness", () => {
     const first = await new TudaAgentService().run({ connection: f.transport.getAgentConnection(), request: f.request,
       resources: f.resources, systemPrompt: "Tuda Agent", tools, onDelta: vi.fn() });
     expect(JSON.stringify(f.requests[0].body.messages)).toContain("gpt-image-2.6-sunburst");
-    expect(JSON.stringify(f.requests[0].body.messages)).toContain("authorizedModels");
+    expect(JSON.stringify(f.requests[0].body.messages)).toContain("configuredModels");
     expect(first).toEqual({ message: "已读取画板，只给方案。", intent: "chat", fields: [] });
     expect(execute).toHaveBeenCalledOnce();
     expect(events).toEqual(expect.arrayContaining([expect.objectContaining({ status: "running" }), expect.objectContaining({ status: "completed" })]));
@@ -151,6 +213,25 @@ describe("shared native Pi harness", () => {
     expect(f.requests[0].headers.authorization).toBe("Bearer test-secret-key");
     expect(f.requests[0].headers["x-company-app-id"]).toBe("tuda");
     expect(JSON.stringify(f.requests[1].body)).toContain("native receipt");
+  }, 30_000);
+
+  it("sends the production model policy and configured model names to the Pi assistant", async () => {
+    const f = await fixture(["直接按系统设置用指定型号。"]);
+    const route = (name: string) => ({ defaultModel: name, models: [{ name, channels: [] }] });
+    f.resources.settings.imageRouting = { defaultModel: "GPT-Image 2.6", models: [
+      { name: "GPT-Image 2.6", channels: [{ providerId: "private-channel-a", model: "upstream-model" }, { providerId: "private-channel-b", model: "upstream-model" }] },
+      { name: "GPT-Image 2.5", channels: [] }
+    ] };
+    f.resources.settings.otherModelRouting = { text: route("文本型号"), video: route("视频型号"), audio: route("音频型号") };
+    await collaborateSceneAgentStreamWith(f.transport, {
+      ...f.request, instruction: "创建一个滑雪服海报 Skill，使用 GPT-Image 2.6 生图。"
+    }, vi.fn(), undefined, undefined, createTudaAgentTools(f.root), f.resources);
+    const messages = JSON.stringify(f.requests[0].body.messages);
+    expect(messages).toContain("同一型号的最高优先级可用渠道");
+    expect(messages).toContain("使用 Tuda 内置工具，将渠道交给执行时的模型设置");
+    expect(messages).toContain("未指定时省略 model");
+    for (const name of ["文本型号", "GPT-Image 2.6", "GPT-Image 2.5", "视频型号", "音频型号"]) expect(messages).toContain(name);
+    expect(messages).not.toMatch(/ToAPIs|private-channel|upstream-model|test-secret-key/u);
   }, 30_000);
 
   it("preserves image/video tool arguments and task receipts through the existing Tuda adapter", async () => {

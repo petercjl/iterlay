@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { defaultTudaTextProvider, resolveAgentImageProvider } from "../shared/tuda-models";
+import { defaultTudaTextProvider } from "../shared/tuda-models";
 import { TextModelPicker } from "../src/components/workbench/TextModelPicker";
 import { assistantTextModelOptions } from "../src/lib/text-provider-readiness";
 import { COMMUNITY_TEXT_PROVIDER } from "../shared/community-providers";
@@ -66,25 +66,18 @@ describe("Tuda Agent model selection", () => {
       expect(select).toHaveBeenCalledWith(options[0].id);
     } finally { await act(async () => root.unmount()); container.remove(); }
   });
-  it("requires a selected image model and disambiguates models available from multiple services", () => {
-    expect(() => resolveAgentImageProvider(images, undefined)).toThrow("询问用户");
-    expect(() => resolveAgentImageProvider(images, "missing")).toThrow("授权目录");
-    expect(resolveAgentImageProvider(images, "other").id).toBe(images[1].id);
-    expect(resolveAgentImageProvider(images, "doubao-seedream-5-5").id).toBe(images[0].id);
-    const secondService = { ...images[1], model: images[0].model };
-    const sharedModel = [images[0], secondService];
-    expect(() => resolveAgentImageProvider(sharedModel, secondService.model)).toThrow();
-    expect(resolveAgentImageProvider(sharedModel, secondService.model, secondService.id)).toBe(secondService);
-  });
   it("lets both Agent entry points use configured image and video routing", async () => {
     const execute = vi.fn(async (...args: unknown[]) => { void args; return { content: [{ type: "text", text: "submitted" }], details: {} }; });
     const original = { name: "generate_image", label: "Generate", description: "Generate", parameters: { type: "object", properties: {} }, execute } as unknown as ToolDefinition;
     const video = { ...original, name: "generate_video" };
-    const [imageTool, videoTool] = bindTudaAgentMediaTools([original, video], images);
+    const edit = { ...original, name: "edit_image" };
+    const [imageTool, videoTool, editTool] = bindTudaAgentMediaTools([original, video, edit]);
     expect((imageTool.parameters as { required: string[] }).required).not.toContain("model");
     await imageTool.execute("call", { prompt: "用户描述", providerId: images[0].id }, undefined, undefined, {} as never);
     expect(execute.mock.calls[0]?.[1]).toEqual({ prompt: "用户描述", useImageRouting: true });
     await videoTool.execute("video-call", { prompt: "视频描述", model: "Seedance 2.5", providerId: "ignored" }, undefined, undefined, {} as never);
     expect(execute.mock.calls[1]?.[1]).toEqual({ prompt: "视频描述", model: "Seedance 2.5", useVideoRouting: true });
+    await editTool.execute("edit-call", { prompt: "修改背景", model: "图片型号", providerId: "ignored" }, undefined, undefined, {} as never);
+    expect(execute.mock.calls[2]?.[1]).toEqual({ prompt: "修改背景", model: "图片型号", useImageRouting: true });
   });
 });

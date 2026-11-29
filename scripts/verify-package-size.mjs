@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { access, lstat, mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -30,6 +31,21 @@ const asar = appBuilderRequire("@electron/asar");
 const rendererOnly = new Set(["react-icons", "gifenc", "gifuct-js", "libavoid-js", "qrcode", "use-stick-to-bottom"]);
 const entries = asar.listPackage(asarPath).map((entry) => entry.replaceAll("\\", "/"));
 const violations = [];
+try {
+  const executable = path.join(appPath, isMacApp ? "Contents/MacOS/Tuda" : "Tuda.exe");
+  const { NODE_OPTIONS, NODE_PATH, ...env } = process.env;
+  const version = execFileSync(executable, [path.join(resources, "npm-runtime", "bin", "npm-cli.js"), "--version"], {
+    cwd: resources,
+    env: { ...env, ELECTRON_RUN_AS_NODE: "1" },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 20_000,
+    windowsHide: true
+  }).trim();
+  assert.equal(version, JSON.parse(await readFile(path.join(root, "package.json"), "utf8")).devDependencies.npm);
+} catch (error) {
+  violations.push(`Packaged npm runtime failed to start: ${error instanceof Error ? error.message : String(error)}`);
+}
 try {
   const sandbox = asar.extractFile(asarPath, path.join("dist", "code-sandbox", "index.html")).toString("utf8");
   const script = sandbox.match(/<script\b([^>]*)>/iu);

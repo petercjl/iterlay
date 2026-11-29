@@ -478,6 +478,8 @@ export function createWorkbenchClient(transport: WorkbenchTransport) {
     transport.invoke("downloads:setDirectory", directory) as Promise<{ ok: boolean; path?: string }>,
   openDownloadedPath: (targetPath: string) =>
     transport.invoke("downloads:openPath", targetPath) as Promise<{ ok: boolean }>,
+  showAssistantFileMenu: (targetPath: string) =>
+    transport.invoke("assistant:showFileMenu", targetPath) as Promise<void>,
   shareDownloadedPath: (targetPath: string) =>
     transport.invoke("downloads:sharePath", targetPath) as Promise<{ ok: boolean } & OnlineShareSession>,
   startOnlineImageShare: (request: OnlineImageShareRequest) =>

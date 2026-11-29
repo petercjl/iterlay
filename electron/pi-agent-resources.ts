@@ -28,15 +28,19 @@ export async function discoverPiAgentResources(
   const packageResources = await discoverPackageResources(agentDir);
   const configured = await readPiSettings(agentDir);
   const sharedSkills = path.join(path.dirname(path.dirname(agentDir)), ".agents", "skills");
+  const defaultSkillDirs = await Promise.all([
+    path.join(agentDir, "skills"), path.join(cwd, ".pi", "skills"), sharedSkills
+  ].map((dir) => stat(dir).then(() => [dir], () => [])));
+  // Match the active loader's precedence for system Skills with local copies.
   const skillPaths = [
-    ...await stat(sharedSkills).then(() => [sharedSkills], () => []),
     ...additionalSkillPaths,
+    ...defaultSkillDirs.flat(),
     ...packageResources.skillPaths,
     ...configured.skills,
     ...(settings.piAgentSkillPaths ?? []),
     ...(settings.piAgentCustomSkillPaths ?? [])
   ];
-  const loadedSkills = loadSkills({ cwd, agentDir, skillPaths, includeDefaults: true });
+  const loadedSkills = loadSkills({ cwd, agentDir, skillPaths, includeDefaults: false });
   const skills = loadedSkills.skills.map((skill) => skillEntry(skill, cwd, agentDir, packageResources.packageByPath));
   const extensionCandidates = Array.from(new Set([
     ...await discoverExtensionFiles(path.join(agentDir, "extensions")),

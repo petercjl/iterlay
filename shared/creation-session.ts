@@ -1,6 +1,6 @@
 import type { AssistantToolCall } from "./assistant-display.js";
 import type { SceneAssistantReference } from "./contracts/assistant.js";
-import type { SceneAssistantInteraction } from "./contracts/assistant.js";
+import type { CollaborateSceneResult, SceneAssistantInteraction } from "./contracts/assistant.js";
 
 export interface CreationReference {
   id: string;
@@ -33,7 +33,7 @@ export interface CreationArtifact {
 }
 
 export type CreationEvent =
-  | { id: string; kind: "run"; runId: string; status: "running" | "completed" | "failed" | "cancelled"; label: string; at: string }
+  | { id: string; kind: "run"; runId: string; status: "running" | "completed" | "failed" | "cancelled" | "interrupted"; label: string; at: string }
   | { id: string; kind: "tool"; runId: string; call: AssistantToolCall; at: string }
   | { id: string; kind: "artifact"; runId: string; artifactId: string; at: string }
   | { id: string; kind: "interaction"; runId: string; status: "requested" | "resolved"; label: string; at: string };
@@ -52,6 +52,7 @@ export interface CreationSessionMessage {
   mediaType?: "image" | "video";
   comicDrama?: boolean;
   formInteraction?: Extract<SceneAssistantInteraction, { type: "form" }>;
+  skillPlanReview?: CollaborateSceneResult["skillPlanReview"];
 }
 
 export interface CreationSession {

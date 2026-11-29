@@ -8,7 +8,7 @@ import { ImageSubmissionError } from "../providers/errors.js";
 type Channel = { provider: ProviderConfig; model: string };
 type RoutingSettings = Pick<AppSettings, "providers" | "activeProviderId" | "imageRouting"> & { providerKeyStatus?: Record<string, boolean> };
 
-export function agentImageChannels(settings: RoutingSettings, request: { model: string; count: number; references: number; transparent: boolean }): Channel[] {
+export function agentImageChannels(settings: RoutingSettings, request: { model: string; count: number; references: number; transparent: boolean; edit?: boolean }): Channel[] {
   const routing = resolveImageRouting(settings.imageRouting, settings.providers, settings.activeProviderId);
   const requestedModel = request.model.trim();
   const name = requestedModel || routing.defaultModel;
@@ -26,7 +26,7 @@ export function agentImageChannels(settings: RoutingSettings, request: { model: 
     if (!provider || provider.type === "official" || !settings.providerKeyStatus?.[providerId] || !getProviderModels(provider).includes(model)) return [];
     const capabilities = imageProviderCapabilities(provider);
     if (request.count > capabilities.maxImageCount ||
-      (request.references && !capabilities.generationReferences) ||
+      (request.edit ? !capabilities.editing : request.references > 0 && !capabilities.generationReferences) ||
       (request.transparent && !capabilities.transparentBackground)) return [];
     return [{ provider, model }];
   });

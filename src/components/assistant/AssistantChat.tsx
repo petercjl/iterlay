@@ -27,6 +27,7 @@ import type { AiAssistantMessage, AiAssistantProps } from "./assistant-types";
 import {
   AssistantMessageAttachments,
   AssistantProcessDetails,
+  AssistantRunStatus,
 } from "./AssistantMessageDetails";
 import "./conversation.css";
 import "./assistant-decision-cards.css";
@@ -235,7 +236,6 @@ export function AssistantChat(props: Props): React.ReactElement {
                   <AssistantMessage
                     key={message.id}
                     message={message}
-                    activityLabel={message.streaming ? props.activityLabel : undefined}
                     copied={copiedId === message.id}
                     onCopy={copy}
                     onApply={props.onApplyGeneratedPrompt}
@@ -255,20 +255,6 @@ export function AssistantChat(props: Props): React.ReactElement {
                 <AssistantWorkflow workflow={props.workflow} />
               ) : null)}
             {props.afterMessages}
-            {(props.activityLabel || props.streaming) && !props.messages.some((message) => message.streaming) ? (
-              <div
-                className="create-chat-thinking"
-                data-assistant-activity=""
-                role="status"
-              >
-                <span className="create-chat-thinking-dot" />
-                <span>
-                  {props.activityLabel
-                    ? uiText(props.activityLabel)
-                    : t("assistant.thinking")}
-                </span>
-              </div>
-            ) : null}
             {!props.hideInteraction &&
             (props.interactionContent || props.interaction) ? (
               <div className="assistant-chat-interaction">
@@ -317,6 +303,9 @@ export function AssistantChat(props: Props): React.ReactElement {
           {props.contextImages?.length ? (
             <AssistantImageContext images={props.contextImages} />
           ) : null}
+          <AssistantRunStatus running={Boolean(props.streaming || props.activityLabel)}
+            activity={props.activityLabel} calls={props.messages.at(-1)?.toolCalls}
+            waiting={props.interaction ? uiText(props.interaction.interaction.type === "form" ? "等待你的回答" : "等待你的确认") : undefined} />
           <AssistantComposer
             value={props.value}
             onValueChange={props.onValueChange}
@@ -410,14 +399,12 @@ export function AssistantChat(props: Props): React.ReactElement {
 
 export const AssistantMessage = memo(function AssistantMessage({
   message,
-  activityLabel,
   copied,
   onCopy,
   onApply,
   extra,
 }: {
   message: AiAssistantMessage;
-  activityLabel?: string;
   copied: boolean;
   onCopy: (id: string, content: string) => Promise<void>;
   onApply?: (prompt: string, message?: AiAssistantMessage) => void;
@@ -436,7 +423,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       {message.attachments?.length ? (
         <AssistantMessageAttachments attachments={message.attachments} />
       ) : null}
-      {!user ? <AssistantProcessDetails reasoningSummary={message.reasoningSummary} streaming={message.streaming && !message.content.trim()} calls={message.toolCalls} statusLabel={activityLabel} /> : null}
+      {!user ? <AssistantProcessDetails reasoningSummary={message.reasoningSummary} calls={message.toolCalls} showRunStatus={false} /> : null}
       {message.tone === "error" ? (
         <div className="create-chat-error" role="alert">
           <div>

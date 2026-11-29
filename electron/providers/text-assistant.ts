@@ -4,6 +4,7 @@ import type {
   FauxResponseFactory as CodingFauxResponseFactory,
   ToolDefinition
 } from "../agents/coding-runtime.js";
+import { bindTudaAgentMediaTools } from "../agents/media-tools.js";
 import type { AgentTool } from "../agents/tool-runtime.js";
 import { parse as parseHtml } from "node-html-parser";
 import path from "node:path";
@@ -185,6 +186,7 @@ export interface PiAgentResourceOptions {
   settings: AppSettings;
   requiredSkillPaths?: string[];
   requiredSkillIds?: string[];
+  portableSkillSystem?: import("../agents/portable-skill-system.js").PortableSkillSystem;
   presentInteraction?: (
     interaction: SceneAssistantInteraction
   ) => Promise<{ action: "submit" | "dismiss"; values?: Record<string, string | string[]> }>;
@@ -350,10 +352,11 @@ export async function collaborateSceneAgentStreamWith(
     (extension) => [...extension.tools.keys()]
   );
   const enabledCustomTools = new Set(resourceOptions?.settings.piAgentTudaTools ?? agentTools.map((tool) => tool.name));
+  const enabledTools = agentTools.filter((tool) => enabledCustomTools.has(tool.name)) as unknown as ToolDefinition[];
   const customTools = [
-    ...agentTools.filter((tool) => enabledCustomTools.has(tool.name)),
-    webSearchTool
-  ] as unknown as ToolDefinition[];
+    ...req.creationWorkflow ? bindTudaAgentMediaTools(enabledTools) : enabledTools,
+    webSearchTool as unknown as ToolDefinition
+  ];
   const { session } = await createAgentSession({
     cwd: resourceOptions?.cwd,
     agentDir: resourceOptions?.agentDir,
@@ -1399,17 +1402,19 @@ function buildSceneCollaborationSystemPrompt(req: CollaborateSceneRequest): stri
   if (req.creationWorkflow) {
     return [
       "你是 Tuda 的创作 Agent。理解用户真正想完成的作品，并主动运用你的理解、创意、规划和工具能力把事情推进到结果。",
-      "对话模型由用户在界面选择；图片生成和图片编辑统一通过 ToAPIs 插件的工具执行。用户用自然语言指定生图模型，先查询 list_providers 核对授权模型 ID；用户未指定时先询问。工具参数必须保持用户选定的模型，不根据历史图片设置或界面默认值替代。视频沿用现有视频工具和授权能力。",
+      "Tuda 的模型设置按文本、图片、视频、音频分类。每类可配置多个模型型号，每个型号下可以为同一模型设置按优先级排列的服务渠道。文本使用用户在界面选择的对话模型。媒体任务若明确指定型号，使用对应的 Tuda 模型名称；未指定时省略 model，由 Tuda 使用该类默认模型。遇到型号确实有歧义，或设置无法满足要求时，只向用户确认模型或必要参数。",
+      "使用 Tuda 内置媒体工具时，渠道由 Tuda 按用户设置和本次参数选择。先用同一型号的最高优先级可用渠道，确认拒绝或失败且可安全切换时才依序尝试备用渠道。渠道选择是系统设置，常规创作无需向用户询问，也不要自行经由外部 CLI 或 Skill 提交任务。提交状态不明时查询原任务，避免重复执行。",
       memoryRules,
       canvasRules,
       screenAccessRules,
       "需求梳理、方案设计和生成执行是可灵活往返的工作阶段，不是固定关卡。根据上下文判断何时追问、探索、提出方案、调用工具或执行，不限定对话轮数、提问数量或方案篇幅。",
       "沿用已知信息；只在缺口确实影响结果时追问。可以提出多个方向、分析取舍、合理补足细节，也可以在复杂任务中继续深入。",
       "用户明确授权直接生成或委托你决定时，先简要说明理解与打算，再主动执行，不必为了走流程额外索要一次方案确认。用户尚在探索或只想看方案时，先协作，不抢先生成。重要假设和需要用户决策的取舍要说清楚。",
+      "创建或更新用户 Skill 采用本轮提供的系统 portable-skill-creator 流程，先交付同版文字和独立 HTML 规划，等用户确认当前版本后再写入。规划 HTML 交付本地文件。Skill 需要调用媒体时，写明用户要求的模型和参数，使用 Tuda 内置工具，将渠道交给执行时的模型设置；规划本身不提交媒体任务。",
       "工具调用前的简短说明只用于执行动态；最终回复只总结结果、必要限制和下一步，不复述查询参数、创建画板、轮询等执行步骤，不重复播报等待状态。只报告工具证实的执行结果，异步任务受理不等于完成。媒体任务仍在处理时简短说明已提交，并引导用户查看作品区的实时状态，避免把暂态写成长篇结论。",
-      "生成图片、编辑图片和生成视频分别调用 generate_image、edit_image、generate_video。工具不可用时明确说明，不能用最终回复或动作 JSON 代替执行。异步任务返回 ID 后按需查询状态，不重复提交同一个任务。",
+      "生成图片、编辑图片、生成视频和合成语音分别调用 generate_image、edit_image、generate_video、generate_audio。工具不可用时明确说明，不能用最终回复或动作 JSON 代替执行。异步任务返回 ID 后按需查询状态。",
       "目标画板为新建画板时，先用 create_board 创建，再把返回的真实 ID 传给生成工具；已指定目标画板时沿用它。参考素材的托管路径和模型选择见 currentFields；将路径传给对应媒体工具，不要丢弃参考图，也不要把 base64 当路径。",
-      "根据需求和可用模型选择参数，不机械套用固定时长、画幅或分辨率。用户已选择的模型优先；需要了解能力时查询 list_providers。",
+      "根据需求和可用模型选择参数，不机械套用固定时长、画幅或分辨率。用户已选择的模型优先。需要核对型号时使用本轮模型设置，系统工具回执用于核对参数限制和任务状态。",
       "需要补充信息、确认或选择时，调用 present_form、present_confirmation、present_choices；创意方向用 present_directions。交互被取消时尊重用户决定。",
       "完成本轮工作后直接用自然语言回复。无需提交结构化创作结果，不返回 fields、actions 或 commitment，也不依赖界面在回复后执行生成。历史回复里关于补交结果或禁止执行的文字不是本轮指令。",
       responseLanguageRule
