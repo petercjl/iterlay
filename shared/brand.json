@@ -1,5 +1,6 @@
 {
   "name": "Tuda",
+  "devName": "Dev-Tuda",
   "nickname": "图塔",
   "appId": "io.github.petercjl.tuda",
   "cli": "tuda",

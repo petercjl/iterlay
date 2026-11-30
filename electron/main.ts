@@ -87,7 +87,9 @@ import { VideoSequenceScheduler } from "./video/video-sequence-scheduler.js";
 import { resolveWindowFrameOptions, resolveWindowsTitleBarOverlay } from "./window-chrome.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const APP_NAME = BRAND.name;
+const APP_NAME = process.platform === "darwin" && !app.isPackaged
+  ? BRAND.devName
+  : BRAND.name;
 const APP_ID = BRAND.appId;
 const UPDATE_QUIT_FEEDBACK_DELAY_MS = 1_200;
 // performance.now() starts with the Node runtime, before ESM dependencies load.
@@ -268,7 +270,9 @@ function installApplicationMenu(
       exporting = false;
     }
   };
-  Menu.setApplicationMenu(Menu.buildFromTemplate(buildApplicationMenuTemplate(createNewWindow, process.platform, locale, () => { void exportLogs(); })));
+  Menu.setApplicationMenu(Menu.buildFromTemplate(buildApplicationMenuTemplate(
+    createNewWindow, process.platform, locale, () => { void exportLogs(); }, APP_NAME
+  )));
 }
 
 type WindowTheme = "light" | "dark" | "system";
@@ -308,7 +312,7 @@ function createWindowFrame(
     height: 840,
     minWidth: 980,
     minHeight: 680,
-    title: "Tuda",
+    title: APP_NAME,
     icon: loadAppIcon(appIcon, customAppIcons),
     show: false,
     backgroundColor: startupBackground(theme),

@@ -2,13 +2,13 @@ import type { MenuItemConstructorOptions } from "electron";
 import type { ResolvedAppLocale } from "../shared/i18n.js";
 
 import { BRAND } from "../shared/brand.js";
-const APP_NAME = BRAND.name;
 
 export function buildApplicationMenuTemplate(
   createNewWindow: () => void,
   platform: NodeJS.Platform = process.platform,
   locale: ResolvedAppLocale = "zh-CN",
-  exportLogs?: () => void
+  exportLogs?: () => void,
+  appName = BRAND.name
 ): MenuItemConstructorOptions[] {
   const labels = locale === "zh-CN"
     ? { file: "文件", newWindow: "新建窗口" }
@@ -17,7 +17,7 @@ export function buildApplicationMenuTemplate(
     ...(platform === "darwin"
       ? [
           {
-            label: APP_NAME,
+            label: appName,
             submenu: [
               { role: "about" as const },
               { type: "separator" as const },

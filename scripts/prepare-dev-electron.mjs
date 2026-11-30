@@ -31,7 +31,7 @@ export async function prepareDevElectron() {
     .update(await readFile(path.join(sourceApp, "Contents/Info.plist")))
     .digest("hex").slice(0, 16);
   const parent = path.join(projectRoot, "tmp/desktop-runtime/current");
-  const targetApp = path.join(parent, `${brand.name}.app`);
+  const targetApp = path.join(parent, `${brand.devName}.app`);
   const targetExecutable = path.join(targetApp, "Contents/MacOS/Electron");
   const receipt = path.join(parent, "managed-runtime.json");
   try {
@@ -45,7 +45,7 @@ export async function prepareDevElectron() {
   // Replace only an idle runtime. User data lives outside this directory.
   const commands = execFileSync("/bin/ps", ["-axo", "command="], { encoding: "utf8" });
   if (commands.split("\n").some((command) => command.includes(`${targetApp}/Contents/`))) {
-    throw new Error("请先退出 Tuda Dev 并完成保存，再更新开发运行包。");
+    throw new Error(`请先退出 ${brand.devName} 并完成保存，再更新开发运行包。`);
   }
   await mkdir(parent, { recursive: true });
   // Exclude the transient bundle from Spotlight while it is being prepared.
@@ -54,14 +54,14 @@ export async function prepareDevElectron() {
   const lock = path.join(parent, ".prepare-lock");
   await mkdir(lock);
   const staging = await mkdtemp(path.join(stagingRoot, "prepare-"));
-  const stagedApp = path.join(staging, `${brand.name}.app`);
+  const stagedApp = path.join(staging, `${brand.devName}.app`);
   try {
     execFileSync("/bin/cp", ["-cR", sourceApp, stagedApp]);
     await copyNpmRuntime(path.join(stagedApp, "Contents/Resources"));
     const plist = path.join(stagedApp, "Contents/Info.plist");
     for (const [field, value] of Object.entries({
-      CFBundleName: brand.name,
-      CFBundleDisplayName: brand.name,
+      CFBundleName: brand.devName,
+      CFBundleDisplayName: brand.devName,
       CFBundleIdentifier: `${brand.appId}.dev`,
       CFBundleExecutable: "Tuda",
       CFBundleIconFile: "tuda.icns"
