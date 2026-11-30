@@ -12,3 +12,10 @@
 | win32/x64 | 122440577 | `3e100eab9cbbeb8da17e01c7b05b818319354d8c9df05419d20cc4fbe4793b38` |
 
 npm 清单 SRI 为 `sha512-Qk7aX5h5z8BPLwbLQ94WdBSEQ1gzOw27oLFg205DzA12adFxCkw4eEI9BEvwAEH0jJGmVPq+aonbx7fz83L/+w==`。
+
+## 官网首装
+
+2026-11-28（Asia/Shanghai），Lumyne 下载中心的 Tuda 卡片切到 0.1.11。公开 HTTPS 分段回读覆盖两份安装包全量字节，字节数、SHA-256 和服务端分段日志均已核验。
+
+- [Apple 芯片 Mac 首装包](https://download.lumyne.cn/files/Tuda-0.1.11-arm64.dmg)
+- [Windows x64 首装包](https://download.lumyne.cn/files/Tuda-0.1.11-x64.exe)

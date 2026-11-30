@@ -15,3 +15,10 @@
 | win32/x64 | `Tuda-0.1.9-x64.exe` | 122440796 | `df9eb61e53d309e55bd8c4a09d9d46cf9d6431a2b67ab45397298d289e934312` |
 
 npm 清单 SRI 为 `sha512-qvybVsu0OStWiiEdRmjzylPVoaCTGL5VmliLWubqlzxyuigBCxrpUAAyXorD1wdYnYtEJ18lMHBxLuyeR6eKcw==`。
+
+## 官网首装
+
+2026-11-27（Asia/Shanghai），Lumyne 下载中心的 Tuda 卡片切到 0.1.9。两份制品的公开 HTTPS 分段下载、字节数、完整 SHA-256 和服务端分段日志均已核实。
+
+- [macOS arm64 首装包](https://download.lumyne.cn/files/Tuda-0.1.9-arm64.dmg)
+- [Windows x64 首装包](https://download.lumyne.cn/files/Tuda-0.1.9-x64.exe)

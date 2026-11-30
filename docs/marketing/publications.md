@@ -386,6 +386,13 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 - 状态：本机固定制品发布完成。公开安装分块、安装器 SHA-256、npm 精确安装、稳定标签和两个平台的更新选择均已核验。完整证据和验收范围见 [0.1.6 发布记录](../releases/tuda-0.1.6.md)。指标未采集。
 
 
+### DESKTOP-NPM-005 · Tuda 0.1.7 Windows / Mac 更新
+
+- 入口：[npm 精确版本](https://www.npmjs.com/package/@petercjl/tuda-desktop/v/0.1.7)，稳定渠道 `latest`。发布日期 2026-11-25（Asia/Shanghai）。
+- 内容：修复创作助手空模板参数导致的生图失败，新建画板直接显示空白画布。提供 Windows x64 和 macOS arm64。
+- 状态：固定制品已发布。六个分块 SRI、两个安装包 SHA-256、精确 npm 安装及两平台更新选择已核验。详情见 [0.1.7 发布记录](../releases/tuda-0.1.7.md)。指标未采集。
+
+
 ### DESKTOP-NPM-006 · Tuda 0.1.8 Windows / Mac 更新
 
 - 稳定渠道 `latest` 于 2026-11-27（Asia/Shanghai）发布。 [npm 精确版本](https://www.npmjs.com/package/@petercjl/tuda-desktop/v/0.1.8)
@@ -400,7 +407,25 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 - macOS arm64 和 Windows x64 都通过旧版整包到过渡版、过渡版差分到验收版的升级检查，原测试画板和设置保留。公开安装包、精确 npm 安装和更新发现已核对。 [0.1.9 发布记录](../releases/tuda-0.1.9.md)
 
 
+### DESKTOP-WEB-001 · Tuda 0.1.9 官网首装包
+
+- 2026-11-27（Asia/Shanghai），下载中心的 Tuda 卡片已由 0.1.7 更新至 0.1.9。[Lumyne 下载中心](https://download.lumyne.cn/)
+- macOS arm64 和 Windows x64 的 HTTPS 下载均通过完整 SHA-256 验证，其他产品卡片经回读核对。[0.1.9 发布记录](../releases/tuda-0.1.9.md)
+
+
+### DESKTOP-NPM-008 · Tuda 0.1.10 首个正式差分更新
+
+- 2026-11-27（Asia/Shanghai），0.1.10 已发布到 npm 的 `desktop-patch` 标签。 [npm 精确版本](https://www.npmjs.com/package/@petercjl/tuda-desktop/v/0.1.10)
+- 两平台从 0.1.9 可发现差分，旧版继续发现 0.1.9 整包。公开差分哈希和精确 npm 安装已核对。 [0.1.10 发布记录](../releases/tuda-0.1.10.md)
+
+
 ### DESKTOP-NPM-009 · Tuda 0.1.11 恢复完整包直升
 
 - 2026-11-27（Asia/Shanghai）通过 npm 稳定标签 `latest` 发布。 [npm 精确版本](https://www.npmjs.com/package/@petercjl/tuda-desktop/v/0.1.11)
 - macOS arm64 和 Windows x64 验证较早完整包版和历史差分版可用原按钮一次升级，并保留测试画板、设置和登录状态。 [0.1.11 发布记录](../releases/tuda-0.1.11.md)
+
+
+### DESKTOP-WEB-002 · Tuda 0.1.11 官网首装包
+
+- 2026-11-28（Asia/Shanghai），官网 Tuda 卡片从 0.1.9 更新至 0.1.11。 [Lumyne 下载中心](https://download.lumyne.cn/)
+- 复用已验收的 macOS arm64 和 Windows x64 完整包。公网下载、文件大小、SHA-256 和服务端分段日志均通过核验。 [0.1.11 发布记录](../releases/tuda-0.1.11.md)
