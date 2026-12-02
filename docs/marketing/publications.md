@@ -440,3 +440,8 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 - 2026-12-02（Asia/Shanghai），macOS arm64 与 Windows x64 正式安装包已构建，两个正式包的启动和新旧更新源选择验证通过。macOS 使用旧客户端对隔离副本完成了 0.1.11 → 0.1.12 升级。[构建源码](https://github.com/petercjl/iterlay/commit/b817facaccf34bf9c6c67d0d73a3228f71489bc6) · [清单与制品绑定](https://github.com/petercjl/iterlay/commit/d87aa5e374f471799a0c4cde5d1f01f3a77cef3e)
 - 首次提交时，Windows 分块 `356983c5…5a3ed287` 返回暂存冲突 `409`，公开版本和下载地址返回 `404`，发布账号的暂存审核队列为空。重试将该分块拆成两个 24 MiB 分块，复用其余五个分块。两个整包均从 npm 回读并通过 SHA-256 校验，桌面版本和安装包字节保持一致。[最终清单绑定](https://github.com/petercjl/iterlay/commit/12ada1b)
 - 2026-12-02 16:57（Asia/Shanghai），新源发布到 `latest`。17:01（Asia/Shanghai），旧源发布到 `latest`。两个 npm 版本的精确安装、完整性和清单内容均已核验，现有客户端可从旧源升级到换源版。[新源 0.1.12](https://www.npmjs.com/package/@lumyne/tuda/v/0.1.12) · [旧源 0.1.12](https://www.npmjs.com/package/@petercjl/tuda-desktop/v/0.1.12)
+
+### CLI-NPM-002 · Tuda CLI 迁移到 Lumyne
+
+- 2026-12-02（Asia/Shanghai），`@lumyne/tuda-cli@0.1.4` 发布到 `latest`，已从公开 npm 安装精确版本并核对 SHA-512。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda-cli/v/0.1.4) · [发布源码](https://github.com/petercjl/iterlay/commit/d80a223b8eff4280e265e6608556c8e8dcbfa59b)
+- macOS 验证已发布旧 CLI 的托管 Skill 迁移，Windows x64 验证固定 tarball 安装和 Skill 本地运行。本机 Codex 已通过 CLI 的托管入口同步并校验 `using-tuda`。
