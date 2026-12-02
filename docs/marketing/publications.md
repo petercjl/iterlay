@@ -445,3 +445,8 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 
 - 2026-12-02（Asia/Shanghai），`@lumyne/tuda-cli@0.1.4` 发布到 `latest`，已从公开 npm 安装精确版本并核对 SHA-512。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda-cli/v/0.1.4) · [发布源码](https://github.com/petercjl/iterlay/commit/d80a223b8eff4280e265e6608556c8e8dcbfa59b)
 - macOS 验证已发布旧 CLI 的托管 Skill 迁移，Windows x64 验证固定 tarball 安装和 Skill 本地运行。本机 Codex 已通过 CLI 的托管入口同步并校验 `using-tuda`。
+
+### DESKTOP-NPM-011 · Tuda 0.1.13 连接器入口
+
+- 2026-12-02 19:07（Asia/Shanghai）核验 `@lumyne/tuda@0.1.13` 的 `latest`、精确 npm 安装、清单完整性以及 macOS arm64 和 Windows x64 两套安装包的公开下载与完整 SHA-256。旧源 `latest` 保留迁移版 0.1.12。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda/v/0.1.13) · [构建源码](https://github.com/petercjl/iterlay/commit/d80a223b8eff4280e265e6608556c8e8dcbfa59b) · [安装包绑定](https://github.com/petercjl/iterlay/commit/60c578b2be79b45adfa9022495c04293261864f6)
+- 两个平台的正式包均在隔离环境启动并读取正式 OMNI 授权地址。macOS 上已安装的 0.1.12 从 Lumyne 更新源检测到 0.1.13，正式版覆盖升级由用户手动验收。
