@@ -37,6 +37,10 @@ export function loadAppIcon(preference: AppIconPreference, customIcons: CustomAp
     ? nativeImage.createFromDataURL(customIcon.dataUrl)
     : nativeImage.createFromPath(getAppIconPath(normalized === "mascot" ? "mascot" : "default"));
   if (icon.isEmpty()) throw new Error("无法读取应用图标。");
+  if (process.platform === "win32") {
+    // Electron uses the image dimensions for the native HICON, including small window icons.
+    return icon.resize({ width: 64, height: 64, quality: "best" });
+  }
   return icon;
 }
 

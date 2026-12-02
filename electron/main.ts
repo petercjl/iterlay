@@ -326,6 +326,15 @@ function createWindowFrame(
     }
   });
 
+  if (process.platform === "win32" && app.isPackaged && !process.env.TUDA_EMBEDDED_HOST
+    && process.env.TUDA_PLAYWRIGHT !== "1") {
+    win.setAppDetails({
+      appId: APP_ID,
+      appIconPath: process.execPath,
+      relaunchCommand: `"${process.execPath}"`,
+      relaunchDisplayName: APP_NAME,
+    });
+  }
   guardWindowClose?.(win);
   win.on("show", () => { if (!isBrowserDev) backgroundSession.didShow(); });
   const openLink = (url: string): void => {
