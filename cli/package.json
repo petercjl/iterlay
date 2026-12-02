@@ -1,5 +1,5 @@
 {
-  "name": "@petercjl/tuda",
+  "name": "@lumyne/tuda-cli",
   "version": "0.1.4",
   "description": "CLI for Tuda: images, videos, and creative workflows on one canvas. Generate, edit, organize, and export with your configured models.",
   "type": "module",

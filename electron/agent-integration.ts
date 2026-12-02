@@ -3,6 +3,7 @@ import { access, cp, mkdir, readFile, readdir, rename, rm, writeFile } from "nod
 import path from "node:path";
 import os from "node:os";
 import type { CodingAgentId, AgentSkillUpgradeDetail } from "../shared/agent-integration.js";
+import { BRAND } from "../shared/brand.js";
 
 export type { CodingAgentId } from "../shared/agent-integration.js";
 
@@ -170,7 +171,7 @@ export async function syncAgentSkills(
 export async function uninstallAgentSkill(client: CodingAgentId, homeDir: string): Promise<AgentIntegrationStatus> {
   const targets = AGENT_SKILL_NAMES.map((name) => getSkillPath(client, homeDir, name));
   for (const target of targets) {
-    if (await pathExists(target) && !await readManagedSkillDigest(target) && !await readOptional(path.join(target, ".tuda-skill.json")).then((text) => { try { return JSON.parse(text).package === "@petercjl/tuda"; } catch { return false; } })) throw new Error("此 Skill 未由 Tuda 管理，未移除。");
+    if (await pathExists(target) && !await readManagedSkillDigest(target) && !await hasNpmSkillReceipt(target)) throw new Error("此 Skill 未由 Tuda 管理，未移除。");
   }
   for (const target of targets) await rm(target, { recursive: true, force: true });
   await removeManagedWorkspaceSkill(client, homeDir);
@@ -220,7 +221,7 @@ async function agentStatus(client: CodingAgentId, homeDir: string): Promise<Codi
   const skillPath = getSkillPath(client, homeDir);
   const skillPaths = AGENT_SKILL_NAMES.map((name) => getSkillPath(client, homeDir, name));
   const skillInstalled = (await Promise.all(skillPaths.map((target, index) => isSkillInstalled(target, AGENT_SKILL_NAMES[index])))).every(Boolean);
-  const skillManaged = (await Promise.all(skillPaths.map(async (target) => await readManagedSkillDigest(target) || await readOptional(path.join(target, ".tuda-skill.json")).then((text) => { try { return JSON.parse(text).package === "@petercjl/tuda"; } catch { return false; } })))).every(Boolean);
+  const skillManaged = (await Promise.all(skillPaths.map(async (target) => await readManagedSkillDigest(target) || await hasNpmSkillReceipt(target)))).every(Boolean);
   const detected = Boolean(executablePath || desktop);
   return { id: client, detected, detection: detected ? "installed" : content.trim() ? "config-only" : "not-found", executablePath, skillInstalled, skillManaged, skillPath, legacyConfigured };
 }
@@ -327,6 +328,13 @@ function tomlTablePattern(table: string): RegExp {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+async function hasNpmSkillReceipt(target: string): Promise<boolean> {
+  try {
+    const { package: owner } = JSON.parse(await readOptional(path.join(target, ".tuda-skill.json")));
+    return owner === BRAND.packageName || owner === BRAND.legacyPackageName;
+  } catch { return false; }
 }
 
 async function readOptional(filePath: string): Promise<string> {

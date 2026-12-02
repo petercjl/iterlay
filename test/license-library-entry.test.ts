@@ -158,6 +158,8 @@ describe("LibraryShell license entry", () => {
     const footer = container.querySelector<HTMLElement>(".library-sidebar-footer");
     const footerButtons = [...(footer?.querySelectorAll<HTMLButtonElement>(":scope > button") ?? [])];
     expect(footerButtons[0]?.textContent?.trim()).toBe("回收站");
+    expect(footerButtons[1]?.textContent?.trim()).toBe("连接器 CLI");
+    expect(footerButtons[2]?.textContent?.trim()).toBe("检查更新");
     expect(footer?.textContent).not.toContain("在线分享管理");
     expect(footer?.querySelector('button[aria-label^="授权："]')).toBeNull();
     expect(footerButtons.some((button) => button.textContent?.trim() === "更多")).toBe(false);
@@ -168,6 +170,32 @@ describe("LibraryShell license entry", () => {
     );
     await act(async () => referralButton?.click());
     expect(onOpenReferralInvite).not.toHaveBeenCalled();
+
+    await act(async () => footerButtons[1]?.click());
+    const connector = document.querySelector('[role="dialog"]');
+    const installPrompt = "安装 npm 包 @lumyne/tuda-cli，并安装配套 Skill。";
+    const updatePrompt = "将 npm 包 @lumyne/tuda-cli 更新到最新版本，并同步更新配套 Skill。";
+    expect(connector?.textContent).toContain("把下方的安装或更新提示词发给你平时使用的 Agent（如 Codex 或 WorkBuddy）。");
+    expect(connector?.textContent).toContain(installPrompt);
+    expect(connector?.textContent).toContain(updatePrompt);
+
+    const buttons = [...(connector?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+    const installButton = buttons.find((button) => button.textContent === "复制安装提示词");
+    const updateButton = buttons.find((button) => button.textContent === "复制更新提示词");
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      await act(async () => installButton?.click());
+      expect(installButton?.textContent).toBe("已复制");
+      await act(async () => updateButton?.click());
+      expect(updateButton?.textContent).toBe("已复制");
+      expect(installButton?.textContent).toBe("复制安装提示词");
+      expect(writeText.mock.calls).toEqual([[installPrompt], [updatePrompt]]);
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
   });
 
   it("shows trial time in the sidebar and opens the license center", async () => {

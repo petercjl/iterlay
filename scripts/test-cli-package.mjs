@@ -20,7 +20,7 @@ try {
   const pack = JSON.parse(npm(["pack", "./cli", "--pack-destination", work, "--json", "--ignore-scripts"]));
   const bootstrap = path.join(work, "bootstrap");
   npm(["install", "--prefix", bootstrap, "--ignore-scripts", "--no-audit", "--no-fund", path.join(work, pack[0].filename)]);
-  const entry = path.join(bootstrap, "node_modules/@petercjl/tuda/dist/main.js");
+  const entry = path.join(bootstrap, "node_modules/@lumyne/tuda-cli/dist/main.js");
   assert.equal(execute(entry, ["version"]).version, expectedVersion);
   execute(entry, ["skill", "install"], false);
   const a = path.join(work, "host-a/using-tuda"), b = path.join(work, "host-b/using-tuda");
@@ -28,6 +28,14 @@ try {
   execute(entry, ["skill", "install", "--target", b, "--agent", "generic"]);
   assert.equal(execute(entry, ["skill", "install", "--target", a]).changed, false);
   assert.equal(execute(entry, ["skill", "status", "--target", a]).current, true);
+  const receipt = path.join(a, ".tuda-skill.json");
+  const legacyReceipt = JSON.parse(await readFile(receipt, "utf8"));
+  await writeFile(receipt, JSON.stringify({ ...legacyReceipt, package: "@petercjl/tuda" }));
+  const status = execute(entry, ["skill", "status", "--target", a]);
+  assert.equal(status.managed, true);
+  assert.equal(status.current, false);
+  assert.equal(execute(entry, ["skill", "update", "--target", a]).changed, true);
+  assert.equal(JSON.parse(await readFile(receipt, "utf8")).package, "@lumyne/tuda-cli");
   const legacyMetadata = `interface:
   display_name: "Using Tuda"
   short_description: "手动调用 Tuda，生成编辑图片视频、管理画板素材并验证交付"

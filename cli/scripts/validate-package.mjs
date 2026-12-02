@@ -6,7 +6,7 @@ const root = new URL("../", import.meta.url);
 const read = (file) => readFile(new URL(file, root), "utf8");
 const pkg = JSON.parse(await read("package.json"));
 const caps = JSON.parse(await read("capabilities.json"));
-assert.equal(pkg.name, "@petercjl/tuda");
+assert.equal(pkg.name, "@lumyne/tuda-cli");
 assert.equal(pkg.version, caps.version);
 assert((await read("skills/using-tuda/SKILL.md")).includes(`version: "${pkg.version}"`));
 for (const name of ["dist/main.js", "dist/main.LICENSES.txt", "dist/board-plugin.js", "dist/board-plugin.LICENSES.txt", "LICENSE", "THIRD_PARTY_NOTICES.md", "INSTALL.md", "UPDATE.md"]) await read(name);

@@ -2,9 +2,9 @@
 
 ## 山海企业账号部署
 
-在 Tuda 的部署配置中设置 `omniOrigin`，开发时可用 `TUDA_OMNI_URL`。员工在 Tuda 点击「前往山海授权登录」，山海 OMNI 桌面端使用当前企业账号显示 Tuda 授权确认。未登录时，先在山海登录，再确认授权。授权完成后，Tuda 领取独立的设备会话并回到前台。
+员工在 Tuda 点击「前往山海授权登录」，对应环境的山海 OMNI 桌面端使用当前企业账号显示 Tuda 授权确认。未登录时，先在山海登录，再确认授权。授权完成后，Tuda 领取独立的设备会话并回到前台。
 
-Tuda Dev 通过 `shanhai-omni-dev://authorize` 打开山海 Dev，正式安装版通过 `shanhai-omni://authorize` 打开山海正式版。账号服务地址由部署配置指定。链接只传递本次申请编号。系统无法打开山海桌面端时，Tuda 打开浏览器授权页。启动和续验由主进程向山海领取应用权限、模型目录和凭据。默认文本模型取山海下发配置，员工已保存的选择在仍有效时优先。
+Tuda Dev 固定连接 OMNI Dev（`https://auth-dev.lumyne.cn`），通过 `shanhai-omni-dev://authorize` 打开山海 Dev。正式安装版固定连接正式 OMNI（`https://auth.lumyne.cn`），通过 `shanhai-omni://authorize` 打开山海正式版。链接只传递本次申请编号。系统无法打开山海桌面端时，Tuda 打开对应环境的浏览器授权页。未打包的 Playwright 自动化测试可通过 `TUDA_OMNI_URL` 使用本机回环测试服务。启动和续验由主进程向山海领取应用权限、模型目录和凭据。默认文本模型取山海下发配置，员工已保存的选择在仍有效时优先。
 
 Tuda 使用山海 OMNI 授权登录。对服务端已完成身份绑定的员工，山海会话返回原组织和成员标识及 `legacyWorkspace: true`，Tuda 使用 `legacyWorkspaceOrigin`（缺省时取 `accountOrigin`）定位原工作区和账号设置。旧 NAS 接入山海授权与内省时沿用原组织和成员映射。
 

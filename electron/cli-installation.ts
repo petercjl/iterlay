@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { access, chmod, mkdir, readFile, realpath, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { BRAND } from "../shared/brand.js";
 
 const MARKER = "# Tuda CLI (managed by Tuda)";
 export interface CliInstallationStatus {
@@ -28,7 +29,7 @@ async function isNpmCli(target: string): Promise<boolean> {
     const entry = await realpath(target);
     if (path.basename(entry) !== "main.js" || path.basename(path.dirname(entry)) !== "dist") return false;
     const pkg = JSON.parse(await readFile(path.join(path.dirname(entry), "..", "package.json"), "utf8"));
-    return pkg.name === "@petercjl/tuda" && pkg.bin?.tuda === "dist/main.js";
+    return (pkg.name === BRAND.packageName || pkg.name === BRAND.legacyPackageName) && pkg.bin?.tuda === "dist/main.js";
   } catch { return false; }
 }
 export async function getCliInstallationStatus(homeDir: string): Promise<CliInstallationStatus> {

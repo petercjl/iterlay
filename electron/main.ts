@@ -449,7 +449,12 @@ app.whenReady().then(async () => {
   startupMark("local-settings-ready");
   const enterprise = await createEnterpriseClient(app.getPath("userData"));
   startupMark("enterprise-client-ready");
-  const company = scopedCompany(new CompanyDesktop(app.getPath("userData"), enterprise, await loadCompanyDefaults(app.getPath("userData"), app.isPackaged ? process.resourcesPath : undefined)));
+  const companyDefaults = await loadCompanyDefaults({
+    userData: app.getPath("userData"),
+    isPackaged: app.isPackaged,
+    resourcesPath: app.isPackaged ? process.resourcesPath : undefined,
+  });
+  const company = scopedCompany(new CompanyDesktop(app.getPath("userData"), enterprise, companyDefaults));
   await company.initialize();
   startupMark("company-account-ready");
   const settings = enterpriseSettings(localSettings, enterprise, company);

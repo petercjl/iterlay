@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "name": "@petercjl/tuda",
+  "name": "@lumyne/tuda-cli",
   "version": "0.1.4",
   "kind": "cli-skill",
   "skills": [
@@ -484,7 +484,7 @@
     "updates": {
       "contract": 1,
       "owner": "host",
-      "package": "@petercjl/tuda",
+      "package": "@lumyne/tuda-cli",
       "channel": "latest",
       "mode": "automatic",
       "intervalHours": 24,

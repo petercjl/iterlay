@@ -1,11 +1,12 @@
 import { GlobalAccountMenu } from "@/components/enterprise/GlobalAccountMenu";
 import { SpaceControl } from "@/components/enterprise/SpaceControl";
+import { BRAND } from "@shared/brand";
 import { ONLINE_SHARING_AVAILABLE } from "@shared/sharing-availability";
 import { translateSourceText } from "@/i18n/ui-text";
 import { useI18n, useUiText } from "@/i18n";
 import appIconDefault from "@/assets/app-icon-default.png";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -53,6 +54,7 @@ import type {
 } from "@shared/types";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  Check,
   ChevronRight,
   Copy,
   Download,
@@ -64,6 +66,7 @@ import {
   PanelLeftOpen,
   Pencil,
   Plus,
+  Plug,
   Sparkles,
   RadioTower,
   RefreshCw,
@@ -1301,6 +1304,32 @@ function SidebarUtilityEntries({
   const uiText = useUiText();
 
   const updateCenter = useUpdateCenter();
+  const [copiedConnectorAction, setCopiedConnectorAction] = useState<"install" | "update" | null>(null);
+  const connectorLabel = uiText("连接器 CLI");
+  const connectorPrompts = [
+    {
+      action: "install",
+      title: uiText("安装连接器"),
+      text: uiText("安装 npm 包 {{ui:0}}，并安装配套 Skill。", [BRAND.packageName]),
+      copyLabel: uiText("复制安装提示词"),
+    },
+    {
+      action: "update",
+      title: uiText("更新连接器"),
+      text: uiText("将 npm 包 {{ui:0}} 更新到最新版本，并同步更新配套 Skill。", [BRAND.packageName]),
+      copyLabel: uiText("复制更新提示词"),
+    },
+  ] as const;
+
+  async function copyConnectorPrompt({ action, text }: typeof connectorPrompts[number]): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedConnectorAction(action);
+    } catch {
+      toast.error(uiText("复制失败，请手动选择并复制文本。"));
+    }
+  }
+
   const phase = updateCenter.state?.phase;
   const isChecking = updateCenter.checking || phase === "checking";
   const isDownloading = phase === "downloading";
@@ -1333,6 +1362,68 @@ function SidebarUtilityEntries({
         {trashedBoardCount > 0 ? <span className="text-[11px] tabular-nums text-muted-foreground">{trashedBoardCount}</span> : null}
       </button>
     </CompactSidebarTooltip>
+    <Dialog onOpenChange={(open) => { if (open) setCopiedConnectorAction(null); }}>
+      <CompactSidebarTooltip compact={compact} label={connectorLabel}>
+        <DialogTrigger asChild>
+          <button type="button" data-sidebar-utility aria-label={connectorLabel} className={utilityClass()}>
+            <Plug className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="library-sidebar-label min-w-0 flex-1 truncate text-left">{connectorLabel}</span>
+          </button>
+        </DialogTrigger>
+      </CompactSidebarTooltip>
+      <DialogContent
+        className="flex h-[85dvh] max-h-[740px] flex-col gap-0 overflow-y-auto rounded-2xl p-0 shadow-2xl sm:max-w-lg"
+        overlayClassName="bg-slate-950/[0.65]"
+        closeClassName="right-5 top-5 text-white opacity-100 hover:bg-white/15"
+      >
+        <DialogHeader className="relative isolate shrink-0 gap-4 overflow-hidden rounded-t-[inherit] bg-gradient-to-br from-blue-950 via-blue-800 to-blue-700 px-6 py-8 text-white sm:px-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-24 -z-10 size-72 rounded-full border border-white/25 bg-blue-400/25 shadow-[0_0_0_28px_rgba(147,197,253,0.12),0_0_0_56px_rgba(147,197,253,0.09)]" />
+          <span className="flex size-11 items-center justify-center rounded-xl border border-white/25 bg-white/15">
+            <Plug className="size-5" aria-hidden="true" />
+          </span>
+          <DialogTitle className="text-3xl leading-tight">{connectorLabel}</DialogTitle>
+          <DialogDescription className="max-w-[24rem] text-blue-50">
+            {uiText("把下方的安装或更新提示词发给你平时使用的 Agent（如 Codex 或 WorkBuddy）。连接图塔后，就可以让它管理画板和素材。")}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid flex-1 content-center gap-5 px-6 py-7 sm:px-8">
+          {connectorPrompts.map((prompt) => {
+            const installing = prompt.action === "install";
+            return (
+              <section key={prompt.action} className={cn(
+                "grid gap-3 rounded-xl border p-4",
+                installing
+                  ? "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/50"
+                  : "border-teal-200 bg-teal-50 dark:border-teal-800 dark:bg-teal-950/50",
+              )}>
+                <h3 className={cn("flex items-center gap-2 text-base font-semibold", installing
+                  ? "text-blue-900 dark:text-blue-200"
+                  : "text-teal-900 dark:text-teal-200",
+                )}>
+                  {installing ? <Download className="size-4" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
+                  {prompt.title}
+                </h3>
+                <p className="select-text break-words text-sm leading-relaxed">{prompt.text}</p>
+                <Button
+                  variant={installing ? "default" : "outline"}
+                  size="sm"
+                  className={cn(
+                    "justify-self-end",
+                    installing
+                      ? "bg-blue-700 text-white hover:bg-blue-800"
+                      : "border-teal-500 bg-transparent text-teal-900 hover:border-teal-600 hover:bg-teal-100 hover:text-teal-950 dark:border-teal-600 dark:text-teal-100 dark:hover:bg-teal-900 dark:hover:text-white",
+                  )}
+                  onClick={() => void copyConnectorPrompt(prompt)}
+                >
+                  {copiedConnectorAction === prompt.action ? <Check /> : <Copy />}
+                  {copiedConnectorAction === prompt.action ? uiText("已复制") : prompt.copyLabel}
+                </Button>
+              </section>
+            );
+          })}
+        </div>
+      </DialogContent>
+    </Dialog>
     <CompactSidebarTooltip compact={compact} label={uiText(updateLabel)}>
       <button
         type="button"
