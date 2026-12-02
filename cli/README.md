@@ -10,6 +10,8 @@ Tuda 把图片、视频与创作工作流放在同一张画布上。CLI 让你�
 
 安装 App 后首次打开会自动安装随包 CLI。新开终端后运行 `tuda help`。
 
+如果当前 Agent 已安装 CLI 和配套 Skill，可以直接说「帮我安装 Tuda 桌面端」或「帮我检查并更新 Tuda 桌面端」。`tuda desktop check` 查询已安装版本和平台稳定版，`tuda desktop install` 完成首装，`tuda desktop update` 更新已有安装。支持 Apple 芯片 Mac 和 Windows x64，更新前需正常退出 Tuda。安装与更新会验证目标路径和版本。
+
 日常使用无需先打开 App：CLI 会连接已有服务，或自动启动隐藏的后台工作台，不弹窗口、不抢焦点，macOS 不显示 Dock 图标。后台复用 App 已保存的模型配置、授权和数据；CLI 退出或停止等待不会终止生成任务。主动打开 App（或调用 `open_tuda`）会显示同一工作区。由 CLI 启动的工作台关闭窗口后继续在后台运行；通过 App 的退出命令可完全退出。
 
 这仍依赖已安装的 App/Electron 运行时，并非独立的无桌面服务器程序。`--no-launch` 禁止自动启动；服务未运行时会返回连接错误。帮助、版本、工具列表和 Guard 描述可离线读取。

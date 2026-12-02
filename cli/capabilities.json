@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "@petercjl/tuda",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "kind": "cli-skill",
   "skills": [
     "using-tuda"
@@ -208,6 +208,24 @@
       },
       "sideEffects": "local-write",
       "effects": ["save-local-provider-settings", "update-encrypted-credential-if-supplied"]
+    },
+    "desktop check": {
+      "options": { "--json": { "type": "boolean" }, "--app-path": { "type": "string" } },
+      "sideEffects": "read-only",
+      "effects": ["read-installed-desktop-version", "read-platform-stable-release"],
+      "requiresDesktop": false
+    },
+    "desktop install": {
+      "options": { "--json": { "type": "boolean" }, "--app-path": { "type": "string" } },
+      "sideEffects": "local-write",
+      "effects": ["download-verified-desktop-installer", "install-missing-desktop", "verify-installed-version"],
+      "requiresDesktop": false
+    },
+    "desktop update": {
+      "options": { "--json": { "type": "boolean" }, "--app-path": { "type": "string" } },
+      "sideEffects": "local-write",
+      "effects": ["download-verified-desktop-installer", "update-closed-desktop", "verify-installed-version"],
+      "requiresDesktop": true
     },
     "desktop prepare": {
       "options": {

@@ -1,16 +1,16 @@
 ---
 name: using-tuda
-description: Use Tuda for image and video creation, editing, boards and assets only when the user explicitly invokes /using-tuda or $using-tuda. Do not select this skill automatically.
+description: Install, check or update Tuda desktop when the user asks to manage the app. For Tuda image and video creation, editing, boards and assets, use only when explicitly invoked.
 metadata:
-  version: "0.1.3"
+  version: "0.1.4"
 ---
 
 # Using Tuda
 
-Use this skill only when the user invokes `/using-tuda`, `$using-tuda`, or explicitly asks to use it. If no task is provided, ask what they want to create, edit, or manage. Invocation does not authorize unrelated operations or additional paid generations.
+Use this skill for requests to install, check or update Tuda desktop. For canvas and creative operations, use it when the user invokes `/using-tuda`, `$using-tuda`, or explicitly asks to use it. Invocation does not authorize unrelated operations or additional paid generations.
 
 
-Use the target-owned CLI when `.runtime/dist/main.js` is present: resolve the Skill directory from the host and run `node <Skill directory>/.runtime/dist/main.js`. Otherwise use the installed `tuda` command. Node.js 22.12+ and Tuda desktop are the runtime prerequisites. Use the same entry for every command below. Installation targets only the current Agent; host names describe adapters, not eligibility.
+Use the target-owned CLI when `.runtime/dist/main.js` is present: resolve the Skill directory from the host and run `node <Skill directory>/.runtime/dist/main.js`. Otherwise use the installed `tuda` command. The CLI requires Node.js 22.12+. Canvas operations also require Tuda desktop. Use the same entry for every command below.
 
 Use the `tuda` CLI through your shell tool. App configuration and credentials are reused automatically; never read settings files, decrypt credentials, or configure a second model connection.
 
@@ -20,7 +20,13 @@ Input is the user’s requested board, assets and operation. Discover the exact 
 
 Read [capabilities.json](capabilities.json) and [the generic adapter](adapters/generic.json) to resolve command execution when entering a new host. A missing terminal, Node runtime or desktop returns a capability error with the missing prerequisite.
 
-## Start
+## Manage Tuda desktop
+
+- Run `tuda desktop check --json` before workspace commands for desktop requests. It returns the installed path and version, the stable release for this system, and whether an update is available. Desktop maintenance supports Apple silicon Mac and Windows x64.
+- For an authorized first install run `tuda desktop install --json`. For an authorized upgrade run `tuda desktop update --json`. Carry through `--app-path` when the user selects a custom installation. If Tuda is running, have the user save and quit normally, then retry. If the command was interrupted, check the installed version before resuming.
+- Report the verified installed version and path. For an existing current installation, report the no-op. The desktop commands work without opening Tuda or accessing its workspace. `tuda update` manages the CLI and Skill package.
+
+## Start canvas work
 
 1. Run `tuda status --json` and `tuda providers list --json`. If the command is missing, open Tuda → Settings → Coding Agent and repair the CLI installation. For an existing terminal whose PATH is stale, use the absolute launcher path shown there or open a new terminal.
 2. Check the returned `ok` field and process exit code. Provider metadata reports saved configuration, not a guarantee that its remote service is available. If no usable image provider exists, guide the user to App model settings.

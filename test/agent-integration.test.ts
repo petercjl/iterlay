@@ -24,13 +24,13 @@ describe("managed CLI Skills", () => {
     await expect(readFile(entry)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
-  it.each(["codex", "claude-code"] as const)("installs and removes the unified Skill for %s with explicit invocation policies intact", async (client) => {
+  it.each(["codex", "claude-code"] as const)("installs and removes the unified Skill for %s with desktop discovery enabled", async (client) => {
     const f = await fixture();
     const bundle = path.resolve("resources/skills/using-tuda");
     await installAgentSkill(client, f.home, bundle);
     const root = path.join(f.home, client === "codex" ? ".codex" : ".claude", "skills");
     expect(await readFile(path.join(root, "using-tuda/SKILL.md"), "utf8")).toContain("name: using-tuda");
-    expect(await readFile(path.join(root, "using-tuda/agents/openai.yaml"), "utf8")).toContain("allow_implicit_invocation: false");
+    expect(await readFile(path.join(root, "using-tuda/agents/openai.yaml"), "utf8")).toContain("allow_implicit_invocation: true");
     expect(await readFile(path.join(root, "using-tuda/references/cli.md"), "utf8")).toBe(await readFile(path.join(bundle, "references/cli.md"), "utf8"));
     expect((await getAgentIntegrationStatus(f.home)).clients.find((c) => c.id === client)?.skillInstalled).toBe(true);
     await uninstallAgentSkill(client, f.home);

@@ -10,6 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const skillName = "using-tuda";
 const owner = "@petercjl/tuda";
 const receiptName = ".tuda-skill.json";
+const legacyCodexMetadataSha256 = "c307cf7199549bce35e83c2284cb437c73dc1ff694a940b51f14c15d79813ed5";
 const exists = (p: string) => access(p).then(() => true, () => false);
 const readJson = async (p: string) => JSON.parse(await readFile(p, "utf8"));
 const json = (value: unknown) => process.stdout.write(JSON.stringify({ schemaVersion: 1, ok: true, ...value as object }, null, 2) + "\n");
@@ -66,7 +67,15 @@ export async function installSkill(target: string, activation: { rename?: (from:
     for (const name of ["dist", "guard", "skills", "package.json", "capabilities.json", "INSTALL.md", "UPDATE.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]) {
       if (await exists(path.join(root, name))) await cp(path.join(root, name), path.join(staging, ".runtime", name), { recursive: true });
     }
-    if (backup && await exists(path.join(target, "agents"))) await cp(path.join(target, "agents"), path.join(staging, "agents"), { recursive: true, force: true });
+    if (backup && await exists(path.join(target, "agents"))) {
+      await cp(path.join(target, "agents"), path.join(staging, "agents"), { recursive: true, force: true });
+      const codexMetadata = path.join(staging, "agents", "openai.yaml");
+      const existing = await readFile(codexMetadata).catch(() => null);
+      // Retire the stock explicit-only policy while preserving user-edited host metadata.
+      if (existing && createHash("sha256").update(existing).digest("hex") === legacyCodexMetadataSha256) {
+        await cp(path.join(source, "agents", "openai.yaml"), codexMetadata);
+      }
+    }
     await writeFile(path.join(staging, receiptName), JSON.stringify({ schemaVersion: 1, package: owner, version: pkg.version, digest: expected, runtimeSha256: createHash("sha256").update(await readFile(path.join(staging, ".runtime", "dist", "main.js"))).digest("hex") }, null, 2), { flag: "wx" });
     let inPlace = false;
     let oldFiles: string[] = [];

@@ -1,6 +1,6 @@
 interface:
   display_name: "Using Tuda"
-  short_description: "手动调用 Tuda，生成编辑图片视频、管理画板素材并验证交付"
-  default_prompt: "Use $using-tuda to complete my request with Tuda and validate the delivered assets."
+  short_description: "安装、检查和更新 Tuda 桌面端，按需使用 Tuda 创作和管理画板"
+  default_prompt: "Use $using-tuda to complete my Tuda request and verify the result."
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

@@ -8,6 +8,7 @@ import { handleManagement, automaticUpdateCheck } from "./management.js";
 import { runAdd, runRemove } from "./commands.js";
 import { defaultUserDataPath } from "./paths.js";
 import { connect, prepareDesktop } from "./runtime.js";
+import { runDesktop } from "./desktop.js";
 import { listWorkspaceTools } from "../../electron/workspace-tools.js";
 import { assertInlineMediaByteLength } from "../../shared/media-import.js";
 import type { CodingAgentId } from "../../shared/agent-integration.js";
@@ -16,6 +17,9 @@ const HELP = `Tuda CLI — 使用 App 保存的模型创作
 
 tuda status                         工作区状态
 tuda desktop prepare                准备桌面后台并返回不含凭证的实例身份
+tuda desktop check                  检查桌面安装及可用稳定版本
+tuda desktop install                首次安装 Tuda 桌面端
+tuda desktop update                 更新已安装的 Tuda 桌面端
 tuda providers list [--kind image]   已保存的模型服务（不包含密钥）
 tuda providers show <id>             查看配置（不包含密钥）
 tuda providers set --kind image|video|audio --provider <id> --model <id> [配置选项]
@@ -79,6 +83,37 @@ function parse(argv: string[]): { words: string[]; flags: Flags } {
 }
 function record(value: unknown): Record<string, unknown> { return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}; }
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+
+function isDesktopLifecycleAction(action: string): action is "check" | "install" | "update" {
+  return action === "check" || action === "install" || action === "update";
+}
+
+function desktopJson(value: unknown) {
+  const json = JSON.stringify(value, null, 2);
+  // Keep JSON readable by Windows PowerShell pipes that use legacy code pages.
+  return process.platform === "win32" ? json.replace(/[^\x00-\x7f]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`) : json;
+}
+
+async function handleDesktopLifecycle(args: string[]): Promise<boolean> {
+  const [group, action, ...options] = args;
+  if (group !== "desktop" || !isDesktopLifecycleAction(action)) return false;
+  let appPath: string | undefined;
+  let json = false;
+  for (let index = 0; index < options.length; index++) {
+    const option = options[index];
+    if (option === "--json" && !json) json = true;
+    else if (option === "--app-path" && appPath === undefined) {
+      appPath = options[++index];
+      if (!appPath || appPath.startsWith("--")) throw new Error("INVALID_OPTION: --app-path 缺少路径。");
+    } else if (option === "--help") {
+      process.stdout.write(`tuda desktop ${action} [--app-path <Mac .app 或 Windows 安装目录>] [--json]\n`);
+      return true;
+    } else throw new Error(`INVALID_OPTION: 无效或重复的参数 ${option}。`);
+  }
+  const result = await runDesktop(action, appPath);
+  process.stdout.write((json ? desktopJson({ schemaVersion: 1, ok: true, data: result }) : JSON.stringify(result, null, 2)) + "\n");
+  return true;
+}
 async function importFile(call: Awaited<ReturnType<typeof connect>>, file: string, boardId?: string): Promise<string> {
   const mime: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm" };
   const mimeType = mime[path.extname(file).toLowerCase()];
@@ -113,6 +148,7 @@ async function exportFiles(call: Awaited<ReturnType<typeof connect>>, paths: str
 }
 async function main(): Promise<void> {
   if (await handleManagement(process.argv.slice(2))) return;
+  if (await handleDesktopLifecycle(process.argv.slice(2))) return;
   const { words, flags } = parse(process.argv.slice(2));
   if (!(words[0] === "desktop" && words[1] === "prepare")) await automaticUpdateCheck();
   const get = (key: string) => flags[key]?.at(-1);
@@ -321,7 +357,11 @@ async function main(): Promise<void> {
 }
 void main().catch((error) => {
   const message = error instanceof Error ? error.message : String(error);
-  if (process.argv.includes("--json")) process.stdout.write(JSON.stringify({ schemaVersion: 1, ok: false, error: { code: /^([A-Z][A-Z0-9_]+):/.exec(message)?.[1] ?? "TUDA_ERROR", message } }) + "\n");
+  if (process.argv.includes("--json")) {
+    const payload = { schemaVersion: 1, ok: false, error: { code: /^([A-Z][A-Z0-9_]+):/.exec(message)?.[1] ?? "TUDA_ERROR", message } };
+    const lifecycle = process.argv[2] === "desktop" && isDesktopLifecycleAction(process.argv[3]);
+    process.stdout.write((lifecycle ? desktopJson(payload) : JSON.stringify(payload)) + "\n");
+  }
   else process.stderr.write(`tuda：${message}\n`);
   process.exitCode = 1;
 });

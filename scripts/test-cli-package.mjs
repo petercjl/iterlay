@@ -28,9 +28,25 @@ try {
   execute(entry, ["skill", "install", "--target", b, "--agent", "generic"]);
   assert.equal(execute(entry, ["skill", "install", "--target", a]).changed, false);
   assert.equal(execute(entry, ["skill", "status", "--target", a]).current, true);
+  const legacyMetadata = `interface:
+  display_name: "Using Tuda"
+  short_description: "手动调用 Tuda，生成编辑图片视频、管理画板素材并验证交付"
+  default_prompt: "Use $using-tuda to complete my request with Tuda and validate the delivered assets."
+policy:
+  allow_implicit_invocation: false
+`;
+  const aMetadata = path.join(a, "agents/openai.yaml");
+  const bMetadata = path.join(b, "agents/openai.yaml");
+  await writeFile(aMetadata, legacyMetadata);
+  const customizedMetadata = legacyMetadata.replace("Using Tuda", "My Tuda");
+  await writeFile(bMetadata, customizedMetadata);
   await rm(path.join(a, ".runtime/dist/main.js"));
   assert.equal(execute(entry, ["skill", "status", "--target", a]).current, false);
   assert.equal(execute(entry, ["skill", "update", "--target", a]).changed, true);
+  assert.match(await readFile(aMetadata, "utf8"), /allow_implicit_invocation: true/);
+  await rm(path.join(b, ".runtime/dist/main.js"));
+  assert.equal(execute(entry, ["skill", "update", "--target", b]).changed, true);
+  assert.equal(await readFile(bMetadata, "utf8"), customizedMetadata);
   await writeFile(path.join(a, "SKILL.md"), "user changes", "utf8");
   execute(entry, ["skill", "update", "--target", a], false);
   assert.equal(await readFile(path.join(a, "SKILL.md"), "utf8"), "user changes");
