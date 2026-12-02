@@ -1,6 +1,6 @@
 {
   "name": "tuda-desktop",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "private": true,
   "type": "module",
   "engines": {
@@ -248,6 +248,7 @@
       "format": "UDZO"
     },
     "nsis": {
+      "include": "build/installer.nsh",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,

@@ -187,7 +187,7 @@ if (app.isPackaged) {
   app.setAppLogsPath(path.join(userData, "logs"));
 }
 if (process.platform === "win32") {
-  app.setAppUserModelId(APP_ID);
+  app.setAppUserModelId(app.isPackaged ? APP_ID : `${APP_ID}.dev`);
 }
 
 installRendererSecurity(path.join(__dirname, "../../dist/index.html"), app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL);
