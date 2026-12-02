@@ -35,12 +35,17 @@
       "platform": "win32",
       "arch": "x64",
       "channel": "stable",
-      "downloadUrl": "https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.356983c5f6d4a5b9c69195b1f8ab7b41171205217bb07b5e00b241f55a3ed287.tgz",
+      "downloadUrl": "https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.9b2fe0818e94caf94cc6222b6317b06e31cdda1b522704706f6b46b5820f54c0.tgz",
       "npmPayloads": [
         {
-          "url": "https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.356983c5f6d4a5b9c69195b1f8ab7b41171205217bb07b5e00b241f55a3ed287.tgz",
-          "sha256": "356983c5f6d4a5b9c69195b1f8ab7b41171205217bb07b5e00b241f55a3ed287",
-          "fileSize": 50331648
+          "url": "https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.9b2fe0818e94caf94cc6222b6317b06e31cdda1b522704706f6b46b5820f54c0.tgz",
+          "sha256": "9b2fe0818e94caf94cc6222b6317b06e31cdda1b522704706f6b46b5820f54c0",
+          "fileSize": 25165824
+        },
+        {
+          "url": "https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.5ee8a64deeb7b9c2b78cbb9231ad79bda7bbc52565aab72da948143c20a6daf3.tgz",
+          "sha256": "5ee8a64deeb7b9c2b78cbb9231ad79bda7bbc52565aab72da948143c20a6daf3",
+          "fileSize": 25165824
         },
         {
           "url": "https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.96382cfe94dbed0ce8572dd727c4d72842a4b3d71eae12dd0eb2605895e9ee79.tgz",
