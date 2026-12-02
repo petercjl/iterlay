@@ -434,3 +434,9 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 
 - 2026-12-02 15:37（Asia/Shanghai）通过 npm 稳定标签 `latest` 发布，公开版本和制品完整性已核验。 [npm 精确版本](https://www.npmjs.com/package/@petercjl/tuda/v/0.1.4) · [发布源码](https://github.com/petercjl/iterlay/commit/01a423dba2e0dc347793229599ebd30b0abbe000)
 - CLI 新增桌面端检查、首装和更新。macOS arm64 已用正式桌面包验证首装和升级。Windows x64 已验证 CLI 和 Skill 升级、桌面版本检测和中文路径，原生安装器实机验收待完成。
+
+### DESKTOP-NPM-010 · Tuda 0.1.12 更新源迁移
+
+- 2026-12-02（Asia/Shanghai），macOS arm64 与 Windows x64 正式安装包已构建，两个正式包的启动和新旧更新源选择验证通过。macOS 使用旧客户端对隔离副本完成了 0.1.11 → 0.1.12 升级。[构建源码](https://github.com/petercjl/iterlay/commit/b817facaccf34bf9c6c67d0d73a3228f71489bc6) · [清单与制品绑定](https://github.com/petercjl/iterlay/commit/d87aa5e374f471799a0c4cde5d1f01f3a77cef3e)
+- 首次提交时，Windows 分块 `356983c5…5a3ed287` 返回暂存冲突 `409`，公开版本和下载地址返回 `404`，发布账号的暂存审核队列为空。重试将该分块拆成两个 24 MiB 分块，复用其余五个分块。两个整包均从 npm 回读并通过 SHA-256 校验，桌面版本和安装包字节保持一致。[最终清单绑定](https://github.com/petercjl/iterlay/commit/12ada1b)
+- 2026-12-02 16:57（Asia/Shanghai），新源发布到 `latest`。17:01（Asia/Shanghai），旧源发布到 `latest`。两个 npm 版本的精确安装、完整性和清单内容均已核验，现有客户端可从旧源升级到换源版。[新源 0.1.12](https://www.npmjs.com/package/@lumyne/tuda/v/0.1.12) · [旧源 0.1.12](https://www.npmjs.com/package/@petercjl/tuda-desktop/v/0.1.12)
