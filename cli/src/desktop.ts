@@ -34,9 +34,12 @@ async function installedVersion(appPath: string): Promise<string | null> {
   const directory = await entryInfo(appPath);
   if (!directory) return null;
   const mac = process.platform === "darwin";
-  const binary = await entryInfo(path.join(appPath, mac ? "Contents/MacOS/Tuda" : "Tuda.exe"));
   const invalid = () => new Error(`DESKTOP_TARGET_INVALID: 无法确认该目录是 Tuda 安装：${appPath}`);
-  if (!directory.isDirectory() || !binary?.isFile()) throw invalid();
+  if (!directory.isDirectory()) throw invalid();
+  const binary = await entryInfo(path.join(appPath, mac ? "Contents/MacOS/Tuda" : "Tuda.exe"));
+  // NSIS can reuse an empty directory left by Windows uninstall, without renaming it.
+  if (!mac && !binary && (await readdir(appPath)).length === 0) return null;
+  if (!binary?.isFile()) throw invalid();
 
   let version: string;
   if (mac) {
@@ -64,8 +67,14 @@ async function targetPath(explicitPath?: string): Promise<string> {
     const locations = await powershell(String.raw`$keys = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'); Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Tuda' } | ForEach-Object { if ($_.InstallLocation) { $_.InstallLocation.Trim('"') } elseif ($_.UninstallString -match '^"([^"]+\.exe)"') { Split-Path -Parent $Matches[1] } }`);
     candidates.unshift(...locations.split(/\r?\n/).filter((location) => path.isAbsolute(location)).map((location) => path.resolve(location)));
   }
-  for (const candidate of candidates) if (await entryInfo(candidate)) return candidate;
-  return process.platform === "darwin" ? candidates[1] : candidates[0];
+  let emptyWindowsTarget: string | undefined;
+  for (const candidate of candidates) {
+    const entry = await entryInfo(candidate);
+    if (!entry) continue;
+    if (process.platform !== "win32" || !entry.isDirectory() || (await readdir(candidate)).length > 0) return candidate;
+    emptyWindowsTarget ??= candidate;
+  }
+  return emptyWindowsTarget ?? (process.platform === "darwin" ? candidates[1] : candidates[0]);
 }
 
 async function requireClosed(appPath: string) {
