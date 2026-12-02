@@ -1,4 +1,5 @@
 import type { UpdateFetch } from "./api-client.js";
+import { BRAND } from "../../shared/brand.js";
 
 const official = "https://registry.npmjs.org";
 const mirror = "https://registry.npmmirror.com";
@@ -7,8 +8,12 @@ const mirror = "https://registry.npmmirror.com";
 export function npmRegistryUrls(input: string): string[] {
   const url = new URL(input);
   const pathname = decodeURIComponent(url.pathname);
+  const [, scope, name, resource] = /^\/(@[^/]+)\/([^/]+)\/(.+)$/.exec(pathname) ?? [];
+  const metadata = /^(latest|next|desktop-patch(?:-beta)?)$/.test(resource);
+  const payload = /^-\/([a-z-]+)-0\.0\.0-payload\.[a-f0-9]{64}\.tgz$/.exec(resource);
   if (url.origin !== official || url.username || url.password || url.search || url.hash
-    || !/^\/@petercjl\/tuda-desktop\/(?:latest|next|desktop-patch(?:-beta)?|-\/tuda-desktop-0\.0\.0-payload\.[a-f0-9]{64}\.tgz)$/.test(pathname)) {
+    || ![BRAND.desktopPackageName, BRAND.legacyDesktopPackageName].includes(`${scope}/${name}`)
+    || !(metadata || (payload && payload[1] === name))) {
     throw new Error("Tuda npm 更新地址无效。");
   }
   return [url.href, mirror + url.pathname];
@@ -16,6 +21,7 @@ export function npmRegistryUrls(input: string): string[] {
 
 interface NpmRequestOptions {
   signal?: AbortSignal; headers?: HeadersInit; connectTimeoutMs?: number; bodyIdleTimeoutMs?: number;
+  acceptNotFound?: boolean;
 }
 
 /** Retry a complete, validated read so partial files never cross registry attempts. */
@@ -39,7 +45,10 @@ export async function readNpmRegistry<T>(input: string, fetcher: UpdateFetch,
     const onData = () => deadline(options.bodyIdleTimeoutMs ?? 30_000);
     try {
       const response = await fetcher(url, { signal, headers, credentials: "omit", cache: "no-store" });
-      if (!response.ok && index < urls.length - 1) { await response.body?.cancel(); continue; }
+      if (!response.ok && index < urls.length - 1 && !(response.status === 404 && options.acceptNotFound)) {
+        await response.body?.cancel();
+        continue;
+      }
       onData();
       return await read(response, signal, onData);
     } catch (error) {

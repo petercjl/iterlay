@@ -2,7 +2,11 @@ import {createHash} from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {c} from "tar";
+import brand from "../shared/brand.json" with { type: "json" };
 export const payloadLimit=48*1024*1024;
+const desktopNames = [brand.desktopPackageName, brand.legacyDesktopPackageName];
+const payloadUrl = (name, version) => `https://registry.npmjs.org/${name}/-/${name.split("/")[1]}-${version}.tgz`;
+export const isDesktopPayloadUrl = (part) => desktopNames.some(name => part.url === payloadUrl(name, `0.0.0-payload.${part.sha256}`));
 export function verifyInstaller(bytes,platform){
  if(bytes.length<1_000_000)throw Error("A real installer is required.");
  if(platform==="win32"&&bytes.toString("ascii",0,2)==="MZ")return;
@@ -13,7 +17,7 @@ export function mergeInstallers(current,incoming,version){
  const result=new Map();
  for(const item of [...current,...incoming]){
   if(item.version!==version||!["win32","darwin"].includes(item.platform)||!["x64","arm64"].includes(item.arch)||! /^[a-f0-9]{64}$/.test(item.sha256)||!Array.isArray(item.npmPayloads)||!item.npmPayloads.length)throw Error("Invalid platform release.");
-  let size=0;for(const part of item.npmPayloads){if(!/^[a-f0-9]{64}$/.test(part.sha256)||!Number.isSafeInteger(part.fileSize)||part.fileSize<=0||part.fileSize>payloadLimit||part.url!==`https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.${part.sha256}.tgz`)throw Error("Invalid payload binding.");size+=part.fileSize;}
+  let size=0;for(const part of item.npmPayloads){if(!/^[a-f0-9]{64}$/.test(part.sha256)||!Number.isSafeInteger(part.fileSize)||part.fileSize<=0||part.fileSize>payloadLimit||!isDesktopPayloadUrl(part))throw Error("Invalid payload binding.");size+=part.fileSize;}
   if(size!==item.fileSize||item.downloadUrl!==item.npmPayloads[0].url)throw Error("Invalid installer size or URL.");
   const key=`${item.platform}/${item.arch}`,previous=result.get(key);if(previous&&previous.sha256!==item.sha256)throw Error("Conflicting artifact for "+key);result.set(key,previous??item);
  }
@@ -23,7 +27,7 @@ export async function prepareDesktopRelease({root=process.cwd(),platform="win32"
  if(!["win32","darwin"].includes(platform)||!["x64","arm64"].includes(arch))throw Error("Unsupported target.");
  const pkgPath=path.join(root,"desktop-package/package.json"),manifestPath=path.join(root,"desktop-package/release-manifest.json");
  const pkg=JSON.parse(await fs.readFile(pkgPath,"utf8")),app=JSON.parse(await fs.readFile(path.join(root,"package.json"),"utf8")),existing=JSON.parse(await fs.readFile(manifestPath,"utf8"));
- if(pkg.name!=="@petercjl/tuda-desktop"||pkg.version!==app.version||existing.applicationVersion!==app.version)throw Error("Desktop release identity mismatch.");
+ if(!desktopNames.includes(pkg.name)||pkg.version!==app.version||existing.applicationVersion!==app.version)throw Error("Desktop release identity mismatch.");
  let incoming=[],payloadRoot;
  if(mergeFile){const other=JSON.parse(await fs.readFile(mergeFile,"utf8"));if(other.schemaVersion!==1||other.applicationVersion!==app.version)throw Error("Merged release version mismatch.");incoming=other.installers;}
  else{
@@ -47,7 +51,7 @@ export async function prepareDesktopPayloads(bytes,root,pkg){
    await fs.writeFile(path.join(directory,"validate.mjs"),`import fs from 'node:fs';import {createHash} from 'node:crypto';const b=fs.readFileSync(new URL('payload.bin',import.meta.url));if(b.length!==${block.length}||createHash('sha256').update(b).digest('hex')!==${JSON.stringify(sha256)})throw Error('Payload integrity mismatch');\n`,{flag:"wx"});
    await fs.writeFile(path.join(directory,".npm-release-kit.json"),JSON.stringify({schemaVersion:1,mode:"local",checks:[["run","check"]]})+"\n",{flag:"wx"});
    await c({gzip:true,portable:true,noMtime:true,cwd:path.dirname(directory),file:path.join(payloadRoot,`tuda-${version}.tgz`)},["package"]);
-   parts.push({url:`https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-${version}.tgz`,sha256,fileSize:block.length});
+   parts.push({url:payloadUrl(pkg.name,version),sha256,fileSize:block.length});
   }
   return {payloadRoot,parts};
 }

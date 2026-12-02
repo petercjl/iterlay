@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { Buffer } from "node:buffer";
 import { setTimeout, clearTimeout } from "node:timers";
+import { isDesktopPayloadUrl } from "./desktop-release.mjs";
 // A large archive may take minutes while still making steady progress.
 // Bound connection time, inactivity, total size and total transfer time separately.
 async function fetchArchive(url) {
@@ -33,7 +34,7 @@ for (const installer of artifacts) {
   const whole = createHash("sha256");
   let total = 0;
   const payloads = await Promise.all(installer.npmPayloads.map(async (part) => {
-    if (part.url !== `https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.${part.sha256}.tgz`) throw Error("Unexpected payload origin");
+    if (!isDesktopPayloadUrl(part)) throw Error("Unexpected payload origin");
     let response;
     for (let attempt = 0; attempt < 240; attempt++) {
       response = await fetchArchive(part.url).catch(() => undefined);

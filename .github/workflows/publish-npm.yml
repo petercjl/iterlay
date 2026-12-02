@@ -172,8 +172,8 @@ jobs:
           if [[ -z "$RESUME_RUN" && "$VERIFY_ONLY" != true ]]; then
           while IFS= read -r -d '' PAYLOAD; do
             PAYLOAD_VERSION=$(tar -xOf "$PAYLOAD" package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')
-            if npm view "@petercjl/tuda-desktop@$PAYLOAD_VERSION" version >/dev/null 2>&1; then
-              npm view "@petercjl/tuda-desktop@$PAYLOAD_VERSION" dist.integrity --json > candidate/existing-integrity.json
+            if npm view "@lumyne/tuda@$PAYLOAD_VERSION" version >/dev/null 2>&1; then
+              npm view "@lumyne/tuda@$PAYLOAD_VERSION" dist.integrity --json > candidate/existing-integrity.json
               node -e 'const f=require("fs"),c=require("crypto");if(JSON.parse(f.readFileSync("candidate/existing-integrity.json"))!=="sha512-"+c.createHash("sha512").update(f.readFileSync(process.argv[1])).digest("base64"))throw Error("Existing payload differs; preserve release state")' "$PAYLOAD"
             else
               npm publish "$PAYLOAD" --access public --provenance --tag payload
@@ -183,7 +183,7 @@ jobs:
           node scripts/verify-npm-release.mjs "$MANIFEST"
           EXPECTED_INTEGRITY=$(node -e 'const c=require("crypto"),f=require("fs");console.log("sha512-"+c.createHash("sha512").update(f.readFileSync(process.argv[1])).digest("base64"))' "$TARBALL")
           if [[ "$VERIFY_ONLY" != true ]]; then
-          if npm view "@petercjl/tuda-desktop@$VERSION" dist.integrity --json > candidate/manager-integrity.json 2>/dev/null; then
+          if npm view "@lumyne/tuda@$VERSION" dist.integrity --json > candidate/manager-integrity.json 2>/dev/null; then
             EXPECTED_INTEGRITY="$EXPECTED_INTEGRITY" node -e 'const f=require("fs");if(JSON.parse(f.readFileSync("candidate/manager-integrity.json"))!==process.env.EXPECTED_INTEGRITY)throw Error("Existing stable archive differs")'
           else
             npm publish "$TARBALL" --access public --provenance --tag "$DIST_TAG"

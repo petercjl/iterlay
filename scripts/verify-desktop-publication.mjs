@@ -5,12 +5,13 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-const [version, tag, expectedIntegrity] = process.argv.slice(2);
+import brand from "../shared/brand.json" with { type: "json" };
+const [version, tag, expectedIntegrity, name = brand.desktopPackageName] = process.argv.slice(2);
 assert.match(version ?? "", /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
 assert(["latest", "next"].includes(tag));
 if (version.includes("-")) assert.equal(tag, "next");
 assert.match(expectedIntegrity ?? "", /^sha512-[A-Za-z0-9+/]+={0,2}$/);
-const name = "@petercjl/tuda-desktop";
+assert([brand.desktopPackageName, brand.legacyDesktopPackageName].includes(name));
 async function visible(url, attempts) {
   for (let i = 0; i < attempts; i++) {
     const r = await fetch(url + "?verification=" + Date.now(), {signal: AbortSignal.timeout(15_000), headers:{"cache-control":"no-cache"}}).catch(() => null);
@@ -35,7 +36,7 @@ for (let i = 0; i < 180; i++) {
   await new Promise(resolve => setTimeout(resolve, 4000));
 }
 assert.equal(tags[tag], version);
-assert.equal(pkg.dist.tarball, `https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-${version}.tgz`);
+assert.equal(pkg.dist.tarball, `https://registry.npmjs.org/${name}/-/${name.split("/")[1]}-${version}.tgz`);
 const bytes = Buffer.from(await (await visible(pkg.dist.tarball, 90)).arrayBuffer());
 assert.equal("sha512-" + createHash("sha512").update(bytes).digest("base64"), expectedIntegrity);
 const root = await mkdtemp(path.join(os.tmpdir(), "tuda-desktop-public-"));
@@ -52,7 +53,7 @@ for (let attempt = 0; attempt < 90; attempt++) {
   }
 }
 assert(installedExact, "Exact npm install visibility pending; continue read-only verification");
-const installed = path.join(root, "node_modules/@petercjl/tuda-desktop");
+const installed = path.join(root, "node_modules", name);
 const actual = JSON.parse(await readFile(path.join(installed, "package.json"), "utf8"));
 const manifest = JSON.parse(await readFile(path.join(installed, "release-manifest.json"), "utf8"));
 assert.equal(actual.name, name); assert.equal(actual.version, version);

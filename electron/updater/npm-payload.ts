@@ -9,12 +9,14 @@ import { x } from "tar";
 import type { UpdateManifest } from "../../shared/app-update.js";
 import type { UpdateFetch } from "./api-client.js";
 import { readNpmRegistry } from "./npm-registry.js";
+import { BRAND } from "../../shared/brand.js";
 
 export function validNpmPayloads(manifest: UpdateManifest): boolean {
   const parts = manifest.npmPayloads;
   return Array.isArray(parts) && parts.length > 0 && parts.length <= 128 && parts.every((part) =>
     /^[a-f0-9]{64}$/.test(part.sha256) && Number.isSafeInteger(part.fileSize) && part.fileSize > 0 && part.fileSize <= 48 * 1024 * 1024 &&
-    part.url === `https://registry.npmjs.org/@petercjl/tuda-desktop/-/tuda-desktop-0.0.0-payload.${part.sha256}.tgz`
+    [BRAND.desktopPackageName, BRAND.legacyDesktopPackageName].some((name) =>
+      part.url === `https://registry.npmjs.org/${name}/-/${name.split("/")[1]}-0.0.0-payload.${part.sha256}.tgz`)
   ) && parts.reduce((sum, part) => sum + part.fileSize, 0) === manifest.fileSize;
 }
 
