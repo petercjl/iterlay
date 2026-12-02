@@ -2,7 +2,7 @@
 name: using-tuda
 description: Install, check or update Tuda desktop when the user asks to manage the app. For Tuda image and video creation, editing, boards and assets, use only when explicitly invoked.
 metadata:
-  version: "0.1.4"
+  version: "0.1.5"
 ---
 
 # Using Tuda
