@@ -74,7 +74,7 @@ async function requireClosed(appPath: string) {
   const running = mac
     ? (await run("/bin/ps", ["-axo", "comm="], { maxBuffer: 8 * 1024 * 1024 })).stdout
       .split("\n").some((command) => [appPath, canonicalPath].some((root) => command.trimStart().startsWith(`${root}/Contents/`)))
-    : await powershell("Get-Process -Name Tuda -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id");
+    : await powershell("Get-Process | Where-Object { $_.ProcessName -eq 'Tuda' } | Select-Object -ExpandProperty Id");
   if (running) throw new Error("DESKTOP_RUNNING: 请保存画板并正常退出 Tuda（包括后台进程），再重试更新。");
 }
 
@@ -154,7 +154,19 @@ export async function runDesktop(action: Action, explicitPath?: string) {
     throw error;
   });
   try {
-    const installer = await new DirectDownloadDriver({ platform, downloadDir: lock }).download(manifest, { signal: AbortSignal.timeout(600_000) });
+    process.stderr.write(`Downloading Tuda desktop ${manifest.version}…\n`);
+    let reportedPercent = 0;
+    const installer = await new DirectDownloadDriver({ platform, downloadDir: lock }).download(manifest, {
+      signal: AbortSignal.timeout(600_000),
+      onProgress: ({ percent }) => {
+        if (percent === undefined) return;
+        const milestone = Math.floor(percent / 10) * 10;
+        if (milestone <= reportedPercent) return;
+        reportedPercent = milestone;
+        process.stderr.write(`Tuda desktop download: ${milestone}%\n`);
+      }
+    });
+    process.stderr.write(`Installing Tuda desktop ${manifest.version}…\n`);
     let backupPath: string | null = null;
     if (platform === "darwin") backupPath = await installMac(installer, appPath, manifest.version, currentVersion);
     else {

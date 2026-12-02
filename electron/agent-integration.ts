@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { access, cp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { access, cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import type { CodingAgentId, AgentSkillUpgradeDetail } from "../shared/agent-integration.js";
@@ -230,7 +230,7 @@ const SUPPORTED_AGENT_IDS = ["codex", "claude-code", "workbuddy", "cursor", "win
 const AGENT_EXECUTABLES: Record<CodingAgentId, string> = { codex: "codex", "claude-code": "claude", workbuddy: "workbuddy", cursor: "cursor", windsurf: "windsurf", cline: "cline", "roo-cline": "roo", "gemini-cli": "gemini", opencode: "opencode" };
 const AGENT_SKILL_DIRS: Record<CodingAgentId, string> = { codex: ".codex/skills", "claude-code": ".claude/skills", workbuddy: ".workbuddy/skills", cursor: ".cursor/skills", windsurf: ".codeium/windsurf/skills", cline: ".cline/skills", "roo-cline": ".roo/skills", "gemini-cli": ".gemini/skills", opencode: ".config/opencode/skills" };
 const AGENT_CONFIG_PATHS: Record<Exclude<CodingAgentId, "codex" | "claude-code">, string> = { workbuddy: ".workbuddy/config.json", cursor: ".cursor/config.json", windsurf: ".codeium/windsurf/config.json", cline: ".cline/config.json", "roo-cline": ".roo/config.json", "gemini-cli": ".gemini/settings.json", opencode: ".config/opencode/config.json" };
-function getSkillPath(client: CodingAgentId, homeDir: string, name: AgentSkillName = "using-tuda"): string { return path.join(homeDir, AGENT_SKILL_DIRS[client], name); }
+export function getSkillPath(client: CodingAgentId, homeDir: string, name: AgentSkillName = "using-tuda"): string { return path.join(homeDir, AGENT_SKILL_DIRS[client], name); }
 
 async function isSkillInstalled(skillPath: string, name: AgentSkillName = "using-tuda"): Promise<boolean> {
   try {
@@ -278,9 +278,19 @@ async function readManagedSkillDigest(skillPath: string): Promise<string | null>
   }
 }
 
-async function snapshotSkill(directory: string): Promise<SkillSnapshot> {
+/** Old desktop and `tuda add` installs used the bundle digest without a CLI runtime. */
+export async function legacyManagedSkillState(skillPath: string): Promise<{ edited: boolean } | null> {
+  if (!await lstat(skillPath).then(info => info.isDirectory(), () => false)) return null;
+  const marker = path.join(skillPath, MANAGED_SKILL_FILE);
+  if (!await lstat(marker).then(info => info.isFile(), () => false)) return null;
+  const expected = await readManagedSkillDigest(skillPath);
+  if (!expected || !/^[a-f0-9]{64}$/u.test(expected)) return null;
+  return { edited: (await snapshotSkill(skillPath, true)).digest !== expected };
+}
+
+async function snapshotSkill(directory: string, rejectLinks = false): Promise<SkillSnapshot> {
   const files = new Map<string, string>();
-  await collectSkillFiles(directory, "", files);
+  await collectSkillFiles(directory, "", files, rejectLinks);
   const hash = createHash("sha256");
   for (const [relativePath, fileDigest] of files) {
     hash.update(relativePath).update("\0").update(fileDigest).update("\0");
@@ -288,16 +298,18 @@ async function snapshotSkill(directory: string): Promise<SkillSnapshot> {
   return { digest: hash.digest("hex"), files };
 }
 
-async function collectSkillFiles(directory: string, relativeDirectory: string, files: Map<string, string>): Promise<void> {
+async function collectSkillFiles(directory: string, relativeDirectory: string, files: Map<string, string>, rejectLinks: boolean): Promise<void> {
   const entries = await readdir(directory, { withFileTypes: true });
   for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
     if (entry.name === MANAGED_SKILL_FILE) continue;
     const relativePath = path.posix.join(relativeDirectory, entry.name);
     const sourcePath = path.join(directory, entry.name);
     if (entry.isDirectory()) {
-      await collectSkillFiles(sourcePath, relativePath, files);
+      await collectSkillFiles(sourcePath, relativePath, files, rejectLinks);
     } else if (entry.isFile()) {
       files.set(relativePath, createHash("sha256").update(await readFile(sourcePath)).digest("hex"));
+    } else if (rejectLinks) {
+      throw new Error("UNSAFE_SKILL_LINK: existing Skill was preserved.");
     }
   }
 }

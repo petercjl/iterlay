@@ -1,11 +1,12 @@
-import { detectCodingAgents, installAgentSkill, uninstallAgentSkill, removeLegacyIntegration, setSkillAutoInstallDeclined, type CodingAgentId } from "../../electron/agent-integration.js";
+import { detectCodingAgents, getSkillPath, installAgentSkill, uninstallAgentSkill, removeLegacyIntegration, setSkillAutoInstallDeclined, type CodingAgentId } from "../../electron/agent-integration.js";
 export class CliError extends Error {}
-export async function runAdd(options: { homeDir: string; userDataPath: string; bundledSkillPath: string; agents: CodingAgentId[] | null }): Promise<unknown> {
+export async function runAdd(options: { homeDir: string; userDataPath: string; bundledSkillPath: string; agents: CodingAgentId[] | null; installManagedSkill?: (target: string) => Promise<unknown> }): Promise<unknown> {
   const targets = options.agents ?? await detectCodingAgents(options.homeDir);
   if (!targets.length) throw new CliError("未检测到 Coding Agent。使用 --agent workbuddy 等指定目标。");
   const results = [];
   for (const client of targets) {
-    await installAgentSkill(client, options.homeDir, options.bundledSkillPath);
+    if (options.installManagedSkill) await options.installManagedSkill(getSkillPath(client, options.homeDir));
+    else await installAgentSkill(client, options.homeDir, options.bundledSkillPath);
     await removeLegacyIntegration(client, options.homeDir);
     await setSkillAutoInstallDeclined(options.userDataPath, client, false);
     results.push({ client, skill: "installed" });

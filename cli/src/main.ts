@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
-import { handleManagement, automaticUpdateCheck } from "./management.js";
+import { handleManagement, automaticUpdateCheck, installSkill } from "./management.js";
 import { runAdd, runRemove } from "./commands.js";
 import { defaultUserDataPath } from "./paths.js";
 import { connect, prepareDesktop } from "./runtime.js";
@@ -176,7 +176,7 @@ async function main(): Promise<void> {
     const supported = new Set(["codex", "claude-code", "workbuddy", "cursor", "windsurf", "cline", "roo-cline", "gemini-cli", "opencode"]);
     if (agents?.some((a) => !supported.has(a))) throw new Error("未知的 Coding Agent。");
     const options = { homeDir: get("home") ?? os.homedir(), userDataPath, agents: agents ?? null, bundledSkillPath: path.resolve(moduleDir, "../skills/using-tuda") };
-    output(await (group === "add" ? runAdd(options) : runRemove(options))); return;
+    output(await (group === "add" ? runAdd({ ...options, installManagedSkill: installSkill }) : runRemove(options))); return;
   }
   if (group === "tools" && action === "list") { output(listWorkspaceTools()); return; }
   const call = await connect({ ...(get("startup-timeout") === undefined ? {} : { startupTimeoutMs: Number(get("startup-timeout")) * 1000 }), userDataPath, appRoot: get("app-path"), noLaunch: Boolean(flags["no-launch"]) || Boolean(process.env.TUDA_USER_DATA_PATH) || Boolean(get("user-data-path")) });

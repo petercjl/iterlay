@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultUserDataPath } from "./paths.js";
 import { BRAND } from "../../shared/brand.js";
+import { legacyManagedSkillState } from "../../electron/agent-integration.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const skillName = "using-tuda";
@@ -49,15 +50,25 @@ export async function installSkill(target: string, activation: { rename?: (from:
   let backup: string | undefined;
   if (await exists(target)) {
     if ((await lstat(target)).isSymbolicLink()) throw new Error("UNMANAGED_TARGET: links require an explicit migration.");
-    const receipt = await readJson(path.join(target, receiptName)).catch(() => null);
-    if (!isManagedOwner(receipt?.package)) throw new Error("UNMANAGED_TARGET: existing directory was preserved.");
-    if (await digest(target) !== receipt.digest) throw new Error("LOCAL_EDITS: existing Skill was preserved.");
-    const installedRuntime = await readFile(path.join(target, ".runtime", "dist", "main.js")).catch(() => null);
-    const installedHash = installedRuntime ? createHash("sha256").update(installedRuntime).digest("hex") : null;
-    const currentHash = createHash("sha256").update(await readFile(path.join(root, "dist", "main.js"))).digest("hex");
-    if (installedHash && installedHash !== receipt.runtimeSha256) throw new Error("LOCAL_EDITS: target-owned runtime was preserved.");
-    if (receipt.package === owner && receipt.version === pkg.version && receipt.digest === expected && installedHash === currentHash) {
-      return { target, installed: true, managed: true, current: true, version: pkg.version, digest: expected, changed: false, hostDiscovery: "pending" };
+    const receiptPath = path.join(target, receiptName);
+    const receipt = await readJson(receiptPath).catch((error) => {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw new Error("UNMANAGED_TARGET: existing Skill receipt could not be read.");
+    });
+    if (receipt) {
+      if (!isManagedOwner(receipt.package)) throw new Error("UNMANAGED_TARGET: existing directory was preserved.");
+      if (await digest(target) !== receipt.digest) throw new Error("LOCAL_EDITS: existing Skill was preserved.");
+      const installedRuntime = await readFile(path.join(target, ".runtime", "dist", "main.js")).catch(() => null);
+      const installedHash = installedRuntime ? createHash("sha256").update(installedRuntime).digest("hex") : null;
+      const currentHash = createHash("sha256").update(await readFile(path.join(root, "dist", "main.js"))).digest("hex");
+      if (installedHash && installedHash !== receipt.runtimeSha256) throw new Error("LOCAL_EDITS: target-owned runtime was preserved.");
+      if (receipt.package === owner && receipt.version === pkg.version && receipt.digest === expected && installedHash === currentHash) {
+        return { target, installed: true, managed: true, current: true, version: pkg.version, digest: expected, changed: false, hostDiscovery: "pending" };
+      }
+    } else {
+      const legacy = await legacyManagedSkillState(target);
+      if (!legacy) throw new Error("UNMANAGED_TARGET: existing directory was preserved.");
+      if (legacy.edited) throw new Error("LOCAL_EDITS: existing Skill was preserved.");
     }
     backup = `${target}.backup-${randomUUID()}`;
   }
@@ -175,9 +186,10 @@ export async function handleManagement(args: string[]): Promise<boolean> {
       const receipt = await readJson(path.join(target, receiptName)).catch(() => null);
       const installed = await exists(path.join(target, "SKILL.md"));
       const actual = installed ? await digest(target) : undefined;
+      const legacy = installed && !receipt ? await legacyManagedSkillState(target) : null;
       const runtime = await readFile(path.join(target, ".runtime", "dist", "main.js")).catch(() => null);
       const runtimeCurrent = Boolean(runtime && receipt?.runtimeSha256 === createHash("sha256").update(runtime).digest("hex") && receipt.runtimeSha256 === createHash("sha256").update(await readFile(path.join(root, "dist", "main.js"))).digest("hex"));
-      json({ name: skillName, package: pkg.name, edited: Boolean(installed && receipt && actual !== receipt.digest), verification: { verified: Boolean(actual && actual === receipt?.digest && runtimeCurrent), algorithm: "sha256" }, recovery: { required: false }, target, installed, managed: isManagedOwner(receipt?.package), current: receipt?.package === owner && receipt.version === pkg.version && actual === receipt.digest && actual === await digest(source) && runtimeCurrent, version: receipt?.version ?? pkg.version, digest: actual, hostDiscovery: "pending" });
+      json({ name: skillName, package: pkg.name, edited: legacy?.edited ?? Boolean(installed && receipt && actual !== receipt.digest), verification: { verified: Boolean(actual && actual === receipt?.digest && runtimeCurrent), algorithm: "sha256" }, recovery: { required: false }, target, installed, managed: Boolean(legacy) || isManagedOwner(receipt?.package), current: receipt?.package === owner && receipt.version === pkg.version && actual === receipt.digest && actual === await digest(source) && runtimeCurrent, version: receipt?.version ?? pkg.version, digest: actual, hostDiscovery: "pending" });
     } else if (["install", "update"].includes(action)) json(await installSkill(selectedTarget(args)));
     else throw new Error("UNKNOWN_SKILL_COMMAND");
   } else if (group === "update") {

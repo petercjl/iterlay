@@ -23,6 +23,11 @@ try {
   const entry = path.join(bootstrap, "node_modules/@lumyne/tuda-cli/dist/main.js");
   assert.equal(execute(entry, ["version"]).version, expectedVersion);
   execute(entry, ["skill", "install"], false);
+  const legacyHome = path.join(work, "legacy-add-home");
+  const addTarget = path.join(legacyHome, ".codex", "skills", "using-tuda");
+  execute(entry, ["add", "--agent", "codex", "--home", legacyHome, "--user-data-path", path.join(work, "legacy-app-data")]);
+  assert.equal(execute(entry, ["skill", "status", "--target", addTarget]).current, true);
+  assert.equal(execute(path.join(addTarget, ".runtime", "dist", "main.js"), ["version"]).version, expectedVersion);
   const a = path.join(work, "host-a/using-tuda"), b = path.join(work, "host-b/using-tuda");
   execute(entry, ["skill", "install", "--target", a, "--agent", "arbitrary-agent"]);
   execute(entry, ["skill", "install", "--target", b, "--agent", "generic"]);

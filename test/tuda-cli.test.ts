@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { runAdd, runRemove } from "../cli/src/commands.js";
 import { installCli } from "../electron/cli-installation.js";
-import { getAgentIntegrationStatus, removeLegacyIntegration } from "../electron/agent-integration.js";
+import { getAgentIntegrationStatus, legacyManagedSkillState, removeLegacyIntegration } from "../electron/agent-integration.js";
 const directories: string[] = [];
 afterEach(async () => { vi.unstubAllEnvs(); await Promise.all(directories.splice(0).map((p) => rm(p, { recursive: true, force: true }))); });
 async function fixture() {
@@ -63,5 +63,9 @@ describe("CLI installation and Skill migration", () => {
     const client = (await getAgentIntegrationStatus(f.home)).clients.find((c) => c.id === "codex");
     expect(client).toMatchObject({ skillInstalled: true, skillManaged: true, legacyConfigured: false });
     expect(client).not.toHaveProperty("configured");
+    const target = path.join(f.home, ".codex", "skills", "using-tuda");
+    expect(await legacyManagedSkillState(target)).toEqual({ edited: false });
+    await writeFile(path.join(target, "SKILL.md"), "user change");
+    expect(await legacyManagedSkillState(target)).toEqual({ edited: true });
   });
 });

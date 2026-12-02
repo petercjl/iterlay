@@ -1104,7 +1104,13 @@ export function registerIpc({
   const cliOptions = { homeDir: integrationHome, selfTest: true, userDataPath: app.isPackaged ? undefined : app.getPath("userData"), executable: process.execPath, scriptPath: app.isPackaged ? path.join(process.resourcesPath, "cli", "dist", "main.js") : path.join(app.getAppPath(), "cli", "dist", "main.js") };
   let cliError: string | undefined;
   const installAppCli = async () => { const result = await installCli(cliOptions); cliError = result.error; return result; };
-  const installation = app.isPackaged && !embeddedHost ? installAppCli() : Promise.resolve(null);
+  const installation = (async () => {
+    if (!app.isPackaged || embeddedHost || process.env.TUDA_PLAYWRIGHT === "1") return null;
+    // On Windows an unpacked build can run from a temporary QA directory.
+    if (process.platform === "win32"
+      && !await stat(path.join(path.dirname(process.execPath), "Uninstall Tuda.exe")).then(info => info.isFile(), () => false)) return null;
+    return installAppCli();
+  })();
   const skillSync: Promise<null> = Promise.resolve(null);
   let skillUpgradeConsumed = false;
   const readAgentStatus = async () => ({ ...await getAgentIntegrationStatus(integrationHome), cli: { ...await getCliInstallationStatus(integrationHome), error: cliError }, development: !app.isPackaged });
