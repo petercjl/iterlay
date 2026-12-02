@@ -429,3 +429,8 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 
 - 2026-11-28（Asia/Shanghai），官网 Tuda 卡片从 0.1.9 更新至 0.1.11。 [Lumyne 下载中心](https://download.lumyne.cn/)
 - 复用已验收的 macOS arm64 和 Windows x64 完整包。公网下载、文件大小、SHA-256 和服务端分段日志均通过核验。 [0.1.11 发布记录](../releases/tuda-0.1.11.md)
+
+### CLI-NPM-001 · Tuda CLI 0.1.4 桌面管理
+
+- 2026-12-02 15:37（Asia/Shanghai）通过 npm 稳定标签 `latest` 发布，公开版本和制品完整性已核验。 [npm 精确版本](https://www.npmjs.com/package/@petercjl/tuda/v/0.1.4) · [发布源码](https://github.com/petercjl/iterlay/commit/01a423dba2e0dc347793229599ebd30b0abbe000)
+- CLI 新增桌面端检查、首装和更新。macOS arm64 已用正式桌面包验证首装和升级。Windows x64 已验证 CLI 和 Skill 升级、桌面版本检测和中文路径，原生安装器实机验收待完成。
