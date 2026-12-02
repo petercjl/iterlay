@@ -450,3 +450,8 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 
 - 2026-12-02 19:07（Asia/Shanghai）核验 `@lumyne/tuda@0.1.13` 的 `latest`、精确 npm 安装、清单完整性以及 macOS arm64 和 Windows x64 两套安装包的公开下载与完整 SHA-256。旧源 `latest` 保留迁移版 0.1.12。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda/v/0.1.13) · [构建源码](https://github.com/petercjl/iterlay/commit/d80a223b8eff4280e265e6608556c8e8dcbfa59b) · [安装包绑定](https://github.com/petercjl/iterlay/commit/60c578b2be79b45adfa9022495c04293261864f6)
 - 两个平台的正式包均在隔离环境启动并读取正式 OMNI 授权地址。macOS 上已安装的 0.1.12 从 Lumyne 更新源检测到 0.1.13，正式版覆盖升级由用户手动验收。
+
+### CLI-NPM-003 · Tuda CLI 0.1.5 Windows 安装修复
+
+- 2026-12-02 21:53（Asia/Shanghai）已通过公开 npm 核验 `latest`、精确版本安装及 SHA-512，本机 Codex 的 `using-tuda` 和目标独立运行时已升级到 0.1.5。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda-cli/v/0.1.5) · [发布源码](https://github.com/petercjl/iterlay/commit/5ce6e6cc14487d1ac1a35efeada715052a867f58)
+- 修复 Windows 首装无运行进程时的误报，提供桌面安装进度，兼容旧 Skill 安装与迁移。macOS 用 0.1.4→0.1.5 验证安装、备份和重复更新，Windows x64 用固定 tarball 验证安装与 Skill 独立运行。
