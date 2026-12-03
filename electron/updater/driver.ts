@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { access, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readdir, rename, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -10,6 +10,7 @@ import type { UpdateManifest, UpdatePlatform, UpdateProgress } from "../../share
 import type { UpdateFetch } from "./api-client.js";
 import { downloadNpmPayloads } from "./npm-payload.js";
 import { activateDesktopPatch, stageDesktopPatch } from "./desktop-patch.js";
+import { launchWindowsInstallerAfterExit } from "./windows-installer.js";
 
 export interface UpdateDownloadOptions {
   onProgress?: (progress: UpdateProgress) => void;
@@ -234,55 +235,6 @@ async function runCommand(command: string, args: string[]): Promise<void> {
     child.once("close", (code) => {
       if (code === 0) resolve();
       else reject(new Error(stderr.trim() || `更新命令执行失败 (${code ?? "unknown"})`));
-    });
-  });
-}
-
-async function launchWindowsInstallerAfterExit(
-  installerPath: string,
-  processId: number,
-  applicationPath: string
-): Promise<void> {
-  const { spawn } = await import("node:child_process");
-  const helperPath = path.join(path.dirname(installerPath), `install-${processId}.ps1`);
-  const script = [
-    "param([int]$ParentPid, [string]$InstallerPath, [string]$ApplicationPath, [string]$HelperPath)",
-    "$ErrorActionPreference = 'Stop'",
-    "try { Wait-Process -Id $ParentPid -ErrorAction SilentlyContinue } catch {}",
-    "$process = Start-Process -FilePath $InstallerPath -ArgumentList '/S' -Wait -PassThru",
-    "if ($process.ExitCode -ne 0) { exit $process.ExitCode }",
-    "Start-Process -FilePath $ApplicationPath",
-    "Remove-Item -LiteralPath $HelperPath -Force -ErrorAction SilentlyContinue"
-  ].join("\r\n");
-  await writeFile(helperPath, script, "utf8");
-
-  await new Promise<void>((resolve, reject) => {
-    const helper = spawn(
-      "powershell.exe",
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-WindowStyle",
-        "Hidden",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        helperPath,
-        "-ParentPid",
-        String(processId),
-        "-InstallerPath",
-        installerPath,
-        "-ApplicationPath",
-        applicationPath,
-        "-HelperPath",
-        helperPath
-      ],
-      { detached: true, stdio: "ignore" }
-    );
-    helper.once("error", reject);
-    helper.once("spawn", () => {
-      helper.unref();
-      resolve();
     });
   });
 }

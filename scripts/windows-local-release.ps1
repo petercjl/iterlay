@@ -14,7 +14,7 @@ Run-Pnpm install --frozen-lockfile
 if($LASTEXITCODE -ne 0){throw 'CLI dependencies failed'}
 & node.exe node_modules/electron/install.js
 if($LASTEXITCODE -ne 0){throw 'Electron installation failed'}
-Run-Pnpm exec vitest run test/npm-update.test.ts test/npm-payload.test.ts test/update-service.test.ts test/company-account.test.ts test/company-desktop.test.ts test/company-guest-login.test.ts test/company-login-policy.test.ts test/company-toapis.test.ts test/company-direct-models.test.ts test/tuda-agent-home.test.ts test/cli-runtime.test.ts
+Run-Pnpm exec vitest run test/npm-update.test.ts test/npm-payload.test.ts test/update-service.test.ts test/windows-installer.test.ts test/company-account.test.ts test/company-desktop.test.ts test/company-guest-login.test.ts test/company-login-policy.test.ts test/company-toapis.test.ts test/company-direct-models.test.ts test/tuda-agent-home.test.ts test/cli-runtime.test.ts
 & node.exe --test test/desktop-release.test.mjs
 if($LASTEXITCODE -ne 0){throw 'Desktop release contracts failed'}
 Run-Pnpm release --arch x64
