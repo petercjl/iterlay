@@ -38,6 +38,7 @@ export class AppUpdateService {
   private readonly listeners = new Set<(snapshot: UpdateStateSnapshot) => void>();
   private downloadAbort?: AbortController;
   private downloadPromise?: Promise<UpdateStateSnapshot>;
+  private checkSequence = 0;
   private firstCheckTimer?: NodeJS.Timeout;
   private checkTimer?: NodeJS.Timeout;
   private lastProgressEmitAt = 0;
@@ -83,6 +84,8 @@ export class AppUpdateService {
       return this.getState();
     }
 
+    const checkSequence = ++this.checkSequence;
+    const isCurrentCheck = (): boolean => checkSequence === this.checkSequence && this.state.phase === "checking";
     this.patch({ phase: "checking", error: undefined });
     try {
       const manifest = await this.options.apiClient.fetchLatest({
@@ -92,6 +95,8 @@ export class AppUpdateService {
         channel: this.channel,
         deviceId: this.options.deviceId
       });
+      // A request can finish after a newer check or after the user starts downloading.
+      if (!isCurrentCheck()) return this.getState();
       const evaluation = evaluateUpdateManifest(this.options.currentVersion, manifest);
       const checkedAt = (this.options.now?.() ?? new Date()).toISOString();
 
@@ -106,7 +111,7 @@ export class AppUpdateService {
         this.patch({ phase: "available", forced: false, manifest: evaluation.manifest, checkedAt });
       }
     } catch (error) {
-      this.patch({ phase: "error", error: toErrorMessage(error, "检查更新失败，请稍后重试。") });
+      if (isCurrentCheck()) this.patch({ phase: "error", error: toErrorMessage(error, "检查更新失败，请稍后重试。") });
     }
     return this.getState();
   }

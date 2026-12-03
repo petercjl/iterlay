@@ -108,6 +108,27 @@ describe("AppUpdateService.check", () => {
     expect((await service.check("manual")).phase).toBe("available");
   });
 
+  it("preserves the selected installer when an older startup check finishes during a manual download", async () => {
+    const startupResponse = Promise.withResolvers<UpdateManifest | null>();
+    const downloaded = Promise.withResolvers<string>();
+    const { service, apiClient, driver } = createService({
+      latest: manifest(),
+      driver: { download: vi.fn(() => downloaded.promise) }
+    });
+    apiClient.fetchLatest.mockReturnValueOnce(startupResponse.promise);
+    const startupCheck = service.check("auto");
+    await expect(service.check("manual")).resolves.toMatchObject({ phase: "available" });
+
+    const installation = service.downloadAndInstall();
+    const path = "/tmp/Tuda-0.2.0-arm64.dmg";
+    startupResponse.resolve(null);
+    await startupCheck;
+    downloaded.resolve(path);
+
+    await expect(installation).resolves.toMatchObject({ phase: "installing" });
+    expect(driver.install).toHaveBeenCalledWith(path);
+  });
+
   it("surfaces backend failures as an error state", async () => {
     const { service, apiClient } = createService();
     apiClient.fetchLatest.mockRejectedValueOnce(new Error("更新服务请求失败 (503)"));
