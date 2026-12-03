@@ -1,5 +1,62 @@
 {
   "schemaVersion": 1,
   "applicationVersion": "0.1.16",
-  "installers": []
+  "installers": [
+    {
+      "version": "0.1.16",
+      "platform": "darwin",
+      "arch": "arm64",
+      "channel": "stable",
+      "downloadUrl": "https://registry.npmjs.org/@lumyne/tuda/-/tuda-0.0.0-payload.3caf227c1ed7adc4830a884deb9b513cec2af1ec04247c4cd96049658c1c228e.tgz",
+      "npmPayloads": [
+        {
+          "url": "https://registry.npmjs.org/@lumyne/tuda/-/tuda-0.0.0-payload.3caf227c1ed7adc4830a884deb9b513cec2af1ec04247c4cd96049658c1c228e.tgz",
+          "sha256": "3caf227c1ed7adc4830a884deb9b513cec2af1ec04247c4cd96049658c1c228e",
+          "fileSize": 50331648
+        },
+        {
+          "url": "https://registry.npmjs.org/@lumyne/tuda/-/tuda-0.0.0-payload.e4cbd1bd0d1d12d22d800eb4925661f9bfe778fa3d32b363e635cb659df62bb8.tgz",
+          "sha256": "e4cbd1bd0d1d12d22d800eb4925661f9bfe778fa3d32b363e635cb659df62bb8",
+          "fileSize": 50331648
+        },
+        {
+          "url": "https://registry.npmjs.org/@lumyne/tuda/-/tuda-0.0.0-payload.e93158750b13705934e6a1083be05c2b673b812d2b1165da75ea047a1ffa3d5d.tgz",
+          "sha256": "e93158750b13705934e6a1083be05c2b673b812d2b1165da75ea047a1ffa3d5d",
+          "fileSize": 41948514
+        }
+      ],
+      "sha256": "d81b6a3a3f613658a345c078c526b9384685905f22db0a455d05df2c100aeb34",
+      "fileSize": 142611810,
+      "publishedAt": "2026-12-03T04:29:52.482Z",
+      "releaseNotes": "Tuda · 图塔 0.1.16"
+    },
+    {
+      "version": "0.1.16",
+      "platform": "win32",
+      "arch": "x64",
+      "channel": "stable",
+      "downloadUrl": "https://registry.npmjs.org/@lumyne/tuda/-/tuda-0.0.0-payload.8b81fae79d547954af1839134e4731b41afcc0ddc12dd8b32eb16e9d1483ad9d.tgz",
+      "npmPayloads": [
+        {
+          "url": "https://registry.npmjs.org/@lumyne/tuda/-/tuda-0.0.0-payload.8b81fae79d547954af1839134e4731b41afcc0ddc12dd8b32eb16e9d1483ad9d.tgz",
+          "sha256": "8b81fae79d547954af1839134e4731b41afcc0ddc12dd8b32eb16e9d1483ad9d",
+          "fileSize": 50331648
+        },
+        {
+          "url": "https://registry.npmjs.org/@lumyne/tuda/-/tuda-0.0.0-payload.27c171ca1f7a2ab50051ec91045b01741ada93c33d7f660fa5e88b3981d3f531.tgz",
+          "sha256": "27c171ca1f7a2ab50051ec91045b01741ada93c33d7f660fa5e88b3981d3f531",
+          "fileSize": 50331648
+        },
+        {
+          "url": "https://registry.npmjs.org/@lumyne/tuda/-/tuda-0.0.0-payload.25d9b0eed65e793e94e60c13af1bc416a0bd6c19c62c5860712788c2bf4fd53c.tgz",
+          "sha256": "25d9b0eed65e793e94e60c13af1bc416a0bd6c19c62c5860712788c2bf4fd53c",
+          "fileSize": 25430454
+        }
+      ],
+      "sha256": "aecfb7088b3c59c41152dacb9fac500b162b355a13fc17f543a47d41ab42f327",
+      "fileSize": 126093750,
+      "publishedAt": "2026-12-03T04:35:22.427Z",
+      "releaseNotes": "Tuda · 图塔 0.1.16"
+    }
+  ]
 }
