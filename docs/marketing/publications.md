@@ -465,3 +465,9 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 
 - 2026-12-02 22:39（Asia/Shanghai）核验 `latest`、精确 npm 安装和 SHA-512，并同步本机 Codex 的 Skill 与独立运行时。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda-cli/v/0.1.6) · [发布源码](https://github.com/petercjl/iterlay/commit/da4ccbe3e367164bbafb3a90dc019b7c1a8fd7f1)
 - 回归覆盖 Windows 空目录首装、已有安装优先选中、非空目录保护和下载后复核。Peter-new 用固定 tarball 验证了被锁定的空目录可正常识别，原目录与非空目录中的隐藏文件均保留。
+
+### DESKTOP-NPM-013 · Tuda 0.1.15 Windows 任务栏身份修复
+
+- Windows 开发版使用独立的应用 ID。正式版安装器仅迁移开始菜单中同时匹配正式 Tuda 应用 ID 和 Electron 目标的旧快捷方式，在当前用户目录保留可恢复备份。 [构建源码](https://github.com/petercjl/iterlay/commit/1c6ea0d16d73df75b7b29c83a53112c003fdd30c)
+- Windows x64 通过 107 项相关测试和 2 项发布契约测试。在隔离 Windows 账户中，使用实际 0.1.14 和 0.1.15 安装器覆盖升级，验证旧快捷方式迁移、备份哈希与正式快捷方式。同版本重装验证迁移幂等。macOS arm64 原生构建、隔离启动及签名校验通过。
+- `@lumyne/tuda@0.1.15` 已于 2026-12-03（Asia/Shanghai）发布到 `latest`。两套安装包从公开 npm 下载并通过完整 SHA-256 验证。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda/v/0.1.15) · [安装包绑定](https://github.com/petercjl/iterlay/commit/5d97a22852f911eded35eb150a56c302a46bfff0)
