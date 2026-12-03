@@ -471,3 +471,9 @@ X、小红书、Hacker News、Linux.do、开源中国、少数派暂未找到已
 - Windows 开发版使用独立的应用 ID。正式版安装器仅迁移开始菜单中同时匹配正式 Tuda 应用 ID 和 Electron 目标的旧快捷方式，在当前用户目录保留可恢复备份。 [构建源码](https://github.com/petercjl/iterlay/commit/1c6ea0d16d73df75b7b29c83a53112c003fdd30c)
 - Windows x64 通过 107 项相关测试和 2 项发布契约测试。在隔离 Windows 账户中，使用实际 0.1.14 和 0.1.15 安装器覆盖升级，验证旧快捷方式迁移、备份哈希与正式快捷方式。同版本重装验证迁移幂等。macOS arm64 原生构建、隔离启动及签名校验通过。
 - `@lumyne/tuda@0.1.15` 已于 2026-12-03（Asia/Shanghai）发布到 `latest`。两套安装包从公开 npm 下载并通过完整 SHA-256 验证。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda/v/0.1.15) · [安装包绑定](https://github.com/petercjl/iterlay/commit/5d97a22852f911eded35eb150a56c302a46bfff0)
+
+### DESKTOP-NPM-014 · Tuda 0.1.16 Windows 更新接管与启动修复
+
+- 2026-12-03（Asia/Shanghai），`@lumyne/tuda@0.1.16` 已发布到 npm 的 `latest`。精确版本安装、公开清单及包的 SHA-512 已核验。Windows x64 与 macOS arm64 两套安装包均从公开 npm 回读并通过完整 SHA-256 校验。 [npm 精确版本](https://www.npmjs.com/package/@lumyne/tuda/v/0.1.16) · [安装包绑定](https://github.com/petercjl/iterlay/commit/9f9f7017ac233f66e2ffc4dddd3b34d1a36c6ea2)
+- Windows 更新器在确认独立进程接管后退出，由该进程等待旧实例退出、运行安装器并重新启动 Tuda。重叠检查回调只在仍是当前检查时修改状态，避免自动检查覆盖手动下载所用的版本。 [Windows 接管修复](https://github.com/petercjl/iterlay/commit/411e83cf471db2f1a53ed70c91af185d887f6ac6) · [并发检查修复](https://github.com/petercjl/iterlay/commit/21ef44d)
+- Windows 通过 110 项相关测试和 2 项发布契约测试。正式安装包在隔离 Windows 账户验证首装、从 0.1.15 覆盖安装、开始菜单快捷方式和主窗口启动。应用内回归使用模拟下一版的清单和实际 0.1.16 安装包，确认 NSIS 成功退出且新进程加载窗口。macOS arm64 的正式 DMG 通过签名校验和隔离启动。
